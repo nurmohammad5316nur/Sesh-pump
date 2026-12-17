@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0d6efd">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="সেচ পাম্প">
+  <meta name="application-name" content="সেচ পাম্প হিসাব">
+  <link rel="manifest" href="manifest.json">
+  <title>সেচ পাম্প হিসাব</title>
+  <style>
+    :root {
+      --primary: #0d6efd; --success: #198754; --danger: #dc3545; --warning: #fd7e14;
+      --bg: #f0f4f8; --card: #ffffff; --text: #212529; --muted: #6c757d; --border: #dee2e6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans Bengali', 'SolaimanLipi', 'Kalpurush', system-ui, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 80px;
+    }
+    .header {
+      background: linear-gradient(135deg, #0d6efd, #0a58ca); color: white; padding: 16px;
+      text-align: center; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header h1 { font-size: 1.35rem; font-weight: 700; }
+    .header p { font-size: 0.85rem; opacity: 0.9; margin-top: 2px; }
+    .container { max-width: 640px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    #dues-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    @media (min-width: 480px) {
+      #dues-summary { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    }
+    .dues-summary-row {
+      display: flex;
+      width: 100%;
+      border: 1.5px solid #dee2e6;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    .dues-summary-row .cell {
+      flex: 1;
+      text-align: center;
+      padding: 12px 8px;
+      border-right: 1px solid #dee2e6;
+    }
+    .dues-summary-row .cell:last-child { border-right: none; }
+    .dues-summary-row .cell .lbl { font-size: 0.75rem; color: #6c757d; margin-bottom: 4px; }
+    .dues-summary-row .cell .val { font-size: 1.1rem; font-weight: 700; }
+    .dues-summary-row .cell.highlight .val { color: #842029; }
+    .stat-box { background: #e7f1ff; border-radius: 10px; padding: 14px; text-align: center; }
+    .stat-box.green { background: #d1e7dd; }
+    .stat-box.red { background: #f8d7da; }
+    .stat-box.yellow { background: #fff3cd; }
+    .stat-box.orange { background: #ffe5d0; }
+    .stat-box .label { font-size: 0.8rem; color: var(--muted); }
+    .stat-box .value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border: none; border-radius: 8px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-outline { background: white; border: 1.5px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+    .btn-block { width: 100%; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+    .form-control {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-size: 1rem; font-family: inherit; background: #fff;
+    }
+    .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(13,110,253,0.15); }
+    select.form-control {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236c757d' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+    }
+    .nav-tabs {
+      display: flex; background: white; border-radius: 12px; overflow: hidden;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); flex-wrap: wrap;
+    }
+    .nav-tab {
+      flex: 1; min-width: 60px; padding: 10px 4px; text-align: center; font-weight: 600;
+      font-size: 0.8rem; background: white; border: none; cursor: pointer; color: var(--muted);
+      border-bottom: 3px solid transparent; font-family: inherit;
+    }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: #f8faff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .list-item {
+      background: #f8f9fa; border-radius: 10px; padding: 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .list-item .info { flex: 1; }
+    .list-item .name { font-weight: 700; font-size: 1rem; }
+    .list-item .meta { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .list-item .amount { font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .badge-paid { background: #d1e7dd; color: #0f5132; }
+    .badge-due { background: #f8d7da; color: #842029; }
+    .badge-partial { background: #fff3cd; color: #664d03; }
+    .empty { text-align: center; padding: 30px 16px; color: var(--muted); }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: white; width: 100%; max-width: 640px; max-height: 90vh;
+      overflow-y: auto; border-radius: 16px 16px 0 0; padding: 20px;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-header h3 { font-size: 1.15rem; }
+    .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted); line-height: 1; }
+    .row { display: flex; gap: 10px; }
+    .row .form-group { flex: 1; }
+    .footer-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 10px 12px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.08); display: flex; gap: 8px; z-index: 90;
+    }
+    .footer-bar .btn { flex: 1; }
+    .toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: #212529; color: white; padding: 10px 20px; border-radius: 8px;
+      font-size: 0.9rem; z-index: 300; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    .search-box { margin-bottom: 12px; }
+    .actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .calc-hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; background: #f0f4f8; padding: 6px 10px; border-radius: 6px; }
+    .section-title { font-size: 1rem; font-weight: 700; margin: 16px 0 10px; color: var(--primary); }
+    #report-result.report-result-box { display: block; }
+    #report-result .card { margin-bottom: 12px; }
+    #btn-generate-report { min-height: 48px; font-size: 1.05rem; }
+    .backup-box { background: #f8f9fa; border-radius: 10px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+    .backup-box p { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+    .report-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .report-table th, .report-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+    .report-table th { background: #e7f1ff; font-weight: 600; }
+    .report-table .right { text-align: right; }
+    .report-table tfoot td { font-weight: 700; background: #f0f4f8; }
+    .bill-paper { background: white; padding: 24px; border: 2px solid #333; border-radius: 4px; max-width: 400px; margin: 0 auto; }
+    .bill-header { text-align: center; border-bottom: 2px dashed #333; padding-bottom: 12px; margin-bottom: 16px; }
+    .bill-header h2 { font-size: 1.3rem; margin-bottom: 4px; }
+    .bill-header p { font-size: 0.85rem; color: #555; }
+    .bill-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.95rem; }
+    .bill-row.total { border-top: 2px solid #333; margin-top: 10px; padding-top: 10px; font-weight: 700; font-size: 1.1rem; }
+    .bill-footer { text-align: center; margin-top: 20px; padding-top: 12px; border-top: 1px dashed #999; font-size: 0.8rem; color: #666; }
+    @media print {
+      body * { visibility: hidden; }
+      .print-only, .print-only * { visibility: visible; }
+      .print-only { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+      .dues-summary-row { display: flex !important; width: 100%; border: 1.5px solid #333; margin-bottom: 16px; }
+      .dues-summary-row .cell { flex: 1; text-align: center; padding: 10px 6px; border-right: 1px solid #333; }
+      .dues-summary-row .cell:last-child { border-right: none; }
+      .dues-summary-row .cell .lbl { font-size: 0.75rem; color: #555; }
+      .dues-summary-row .cell .val { font-size: 1.05rem; font-weight: 700; }
+      .report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+      .report-table th, .report-table td { border: 1px solid #333; padding: 6px 8px; }
+      .report-table th { background: #eee; }
+    }
+    .print-only { display: none; }
+    @media print { .print-only { display: block !important; } }
+    @media (min-width: 640px) {
+      .modal { border-radius: 16px; margin-bottom: 40px; }
+      .modal-overlay { align-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header no-print">
+    <h1 id="app-title">সেচ পাম্প হিসাব</h1>
+    <p id="app-subtitle">বিঘা/কাঠা হিসাবে সহজ হিসাব ব্যবস্থা</p>
+  </div>
+
+  <div class="container no-print">
+    <div class="card" id="dashboard">
+      <div class="stats">
+        <div class="stat-box"><div class="label">মোট আয়</div><div class="value" id="stat-total">০ ৳</div></div>
+        <div class="stat-box green"><div class="label">মোট আদায়</div><div class="value" id="stat-paid">০ ৳</div></div>
+        <div class="stat-box red"><div class="label">সেচ বাকি</div><div class="value" id="stat-sech-due">০ ৳</div></div>
+        <div class="stat-box yellow"><div class="label">পূর্বের বাকি</div><div class="value" id="stat-prev-due">০ ৳</div></div>
+        <div class="stat-box orange"><div class="label">মোট খরচ</div><div class="value" id="stat-expense">০ ৳</div></div>
+        <div class="stat-box" style="background:#f8d7da"><div class="label">মোট বাকি</div><div class="value" id="stat-due" style="color:#842029">০ ৳</div></div>
+      </div>
+      <div style="text-align:center; font-size:0.9rem; color:var(--muted)" id="stat-profit-line"></div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="records">সেচ</button>
+      <button class="nav-tab" data-tab="customers">কাস্টমার</button>
+      <button class="nav-tab" data-tab="dues">বাকি</button>
+      <button class="nav-tab" data-tab="expense">খরচ</button>
+      <button class="nav-tab" data-tab="report">রিপোর্ট</button>
+      <button class="nav-tab" data-tab="settings">সেটিং</button>
+      <button class="nav-tab" data-tab="backup">ব্যাকআপ</button>
+    </div>
+
+    <div class="tab-content active" id="tab-records">
+      <div class="search-box"><input type="text" class="form-control" id="search-records" placeholder="কাস্টমার নাম দিয়ে খুঁজুন..."></div>
+      <div id="records-list"></div>
+    </div>
+
+    <div class="tab-content" id="tab-customers">
+      <div class="search-box"><input type="text" class="form-control" id="search-customers" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন..."></div>
+      <div id="customers-list"></div>
+    </div>
+
+    <div class="tab-content" id="tab-dues">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <h3 style="font-size:1.05rem;color:var(--danger);margin:0">বাকির রিপোর্ট</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-outline" id="dues-view-list" onclick="setDuesView('list')">তালিকা</button>
+            <button class="btn btn-sm btn-primary" id="dues-view-detail" onclick="setDuesView('detail')">বিস্তারিত</button>
+            <button class="btn btn-sm btn-outline" onclick="exportDuesCSV()">CSV</button>
+            <button class="btn btn-sm btn-outline" onclick="printDuesReport()">প্রিন্ট</button>
+          </div>
+        </div>
+        <div class="stats" id="dues-summary"></div>
+      </div>
+      <div id="dues-list"></div>
+    </div>
+
+    <div class="tab-content" id="tab-expense">
+      <div class="card"><button class="btn btn-warning btn-block" onclick="openModal('expense')">+ খরচ যোগ করুন</button></div>
+      <div id="expense-list"></div>
+    </div>
+
+    <div class="tab-content" id="tab-report">
+      <div class="card">
+        <div class="row">
+          <div class="form-group"><label>শুরুর তারিখ</label><input type="date" class="form-control" id="report-from"></div>
+          <div class="form-group"><label>শেষ তারিখ</label><input type="date" class="form-control" id="report-to"></div>
+        </div>
+        <div class="row" style="margin-bottom:12px; gap:8px">
+          <button type="button" class="btn btn-primary" style="flex:2" id="btn-generate-report" onclick="window.generateReport(); return false;">রিপোর্ট দেখুন</button>
+          <button type="button" class="btn btn-success" style="flex:1" onclick="window.exportCSV(); return false;">CSV</button>
+        </div>
+        <div class="row" style="gap:6px;margin-bottom:8px">
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="window.setReportRange('today'); return false;">আজ</button>
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="window.setReportRange('week'); return false;">সপ্তাহ</button>
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="window.setReportRange('month'); return false;">এই মাস</button>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="window.setReportRange('year'); return false;">এই বছর</button>
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="window.setReportRange('all'); return false;">সব সময়</button>
+        </div>
+        <p style="font-size:0.8rem;color:#6c757d;margin-top:10px">অথবা উপরে নিজের তারিখ বেছে রিপোর্ট দেখুন (তারিখ থেকে তারিখ)।</p>
+      </div>
+      <div id="report-result" class="report-result-box" style="display:none">
+        <div class="card"><div class="stats" id="report-stats"></div></div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px">
+            <h3 style="font-size:1rem;margin:0">বিস্তারিত রিপোর্ট</h3>
+            <button class="btn btn-sm btn-outline" onclick="printFullReport()">প্রিন্ট / PDF</button>
+          </div>
+          <div id="report-detail"></div>
+        </div>
+        <div class="card"><h3 style="font-size:1rem; margin-bottom:10px">কাস্টমার সামারি</h3><div id="report-by-customer"></div></div>
+        <div class="card" id="report-expense-section" style="display:none"><h3 style="font-size:1rem; margin-bottom:10px">খরচের বিবরণ</h3><div id="report-expenses"></div></div>
+        <div class="card"><h3 style="font-size:1rem; margin-bottom:10px">মাসিক সামারি</h3><div id="report-monthly"></div></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-settings">
+      <div class="card">
+        <div class="section-title" style="margin-top:0">প্রতিষ্ঠানের তথ্য</div>
+        <p style="font-size:0.85rem;color:#6c757d;margin-bottom:12px">এই তথ্য বিল, রিপোর্ট ও মেসেজে দেখাবে।</p>
+        <div class="form-group">
+          <label>প্রতিষ্ঠানের নাম *</label>
+          <input type="text" class="form-control" id="setting-org-name" placeholder="যেমন: রহিম সেচ পাম্প">
+        </div>
+        <div class="form-group">
+          <label>ঠিকানা</label>
+          <input type="text" class="form-control" id="setting-org-address" placeholder="গ্রাম, ইউনিয়ন, উপজেলা">
+        </div>
+        <div class="form-group">
+          <label>মোবাইল নম্বর</label>
+          <input type="tel" class="form-control" id="setting-org-phone" placeholder="01XXXXXXXXX">
+        </div>
+        <button class="btn btn-primary btn-block" onclick="saveSettings()">সেটিং সংরক্ষণ করুন</button>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0">কাস্টমার মেসেজ</div>
+        <p style="font-size:0.85rem;color:#6c757d;margin-bottom:12px">কাস্টমার বেছে মেসেজ তৈরি করুন — WhatsApp-এ কপি করে পাঠাতে পারবেন।</p>
+        <div class="form-group">
+          <label>কাস্টমার বাছুন</label>
+          <select class="form-control" id="msg-customer" onchange="previewCustomerMessage()"></select>
+        </div>
+        <div class="form-group">
+          <label>মেসেজ প্রিভিউ</label>
+          <textarea class="form-control" id="msg-preview" rows="8" readonly style="font-size:0.9rem;line-height:1.6"></textarea>
+        </div>
+        <button class="btn btn-success btn-block" onclick="copyCustomerMessage()">মেসেজ কপি করুন</button>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-backup">
+      <div class="card">
+        <div class="section-title" style="margin-top:0">ডাটা ব্যাকআপ নিন</div>
+        <div class="backup-box">
+          <p>সব কাস্টমার, সেচ রেকর্ড ও খরচ একটি ফাইলে সেভ হবে।</p>
+          <button class="btn btn-success btn-block" onclick="exportBackup()">ডাউনলোড ব্যাকআপ ফাইল</button>
+        </div>
+        <div class="section-title">ব্যাকআপ থেকে পুনরুদ্ধার</div>
+        <div class="backup-box">
+          <p style="color:#842029"><b>সতর্কতা:</b> পুনরুদ্ধার করলে বর্তমান সব ডাটা মুছে যাবে।</p>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
+          <button class="btn btn-warning btn-block" onclick="document.getElementById('import-file').click()">ব্যাকআপ ফাইল আপলোড করুন</button>
+        </div>
+        <div class="section-title">ডাটা মুছুন</div>
+        <div class="backup-box">
+          <p>সব ডাটা স্থায়ীভাবে মুছে ফেলতে চাইলে নিচের বাটন চাপুন।</p>
+          <button class="btn btn-danger btn-block" onclick="clearAllData()">সব ডাটা মুছুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bar no-print">
+    <button class="btn btn-primary" onclick="openModal('record')">+ সেচ যোগ</button>
+    <button class="btn btn-outline" onclick="openModal('customer')">+ কাস্টমার</button>
+  </div>
+
+  <!-- Record Modal -->
+  <div class="modal-overlay" id="modal-record">
+    <div class="modal">
+      <div class="modal-header"><h3 id="record-modal-title">নতুন সেচ রেকর্ড</h3><button class="close-btn" onclick="closeModal('record')">&times;</button></div>
+      <form id="form-record" onsubmit="saveRecord(event)">
+        <input type="hidden" id="record-id">
+        <div class="form-group"><label>কাস্টমার *</label><select class="form-control" id="record-customer" required></select></div>
+        <div class="form-group"><label>তারিখ *</label><input type="date" class="form-control" id="record-date" required></div>
+        <div class="row">
+          <div class="form-group"><label>জমির পরিমাণ (কাঠা) *</label><input type="number" class="form-control" id="record-katha" step="0.25" min="0.25" placeholder="যেমন: ১০" required></div>
+          <div class="form-group"><label>রেট (বিঘায় ৳) *</label><input type="number" class="form-control" id="record-rate" step="1" min="1" placeholder="যেমন: ৩০০০" required></div>
+        </div>
+        <div class="calc-hint" id="calc-hint">হিসাব: (কাঠা ÷ ২০) × বিঘায় রেট = মোট টাকা</div>
+        <div class="form-group" style="margin-top:12px"><label>মোট টাকা (৳)</label><input type="number" class="form-control" id="record-total" readonly style="background:#e9ecef; font-weight:700; font-size:1.15rem;"></div>
+        <div class="row">
+          <div class="form-group"><label>সময় (ঘণ্টা) <small style="color:#6c757d">(ঐচ্ছিক)</small></label><input type="number" class="form-control" id="record-hours" step="0.25" min="0" placeholder="ঐচ্ছিক"></div>
+          <div class="form-group"><label>আদায়কৃত টাকা (৳)</label><input type="number" class="form-control" id="record-paid" step="1" min="0" value="0"></div>
+        </div>
+        <div class="form-group"><label>নোট</label><input type="text" class="form-control" id="record-note" placeholder="ঐচ্ছিক নোট..."></div>
+        <button type="submit" class="btn btn-primary btn-block">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Customer Modal -->
+  <div class="modal-overlay" id="modal-customer">
+    <div class="modal">
+      <div class="modal-header"><h3 id="customer-modal-title">নতুন কাস্টমার</h3><button class="close-btn" onclick="closeModal('customer')">&times;</button></div>
+      <form id="form-customer" onsubmit="saveCustomer(event)">
+        <input type="hidden" id="customer-id">
+        <div class="form-group"><label>নাম *</label><input type="text" class="form-control" id="customer-name" required placeholder="কাস্টমারের নাম"></div>
+        <div class="form-group"><label>মোবাইল নম্বর</label><input type="tel" class="form-control" id="customer-phone" placeholder="01XXXXXXXXX"></div>
+        <div class="form-group"><label>ঠিকানা / গ্রাম</label><input type="text" class="form-control" id="customer-address" placeholder="ঐচ্ছিক"></div>
+        <div class="form-group"><label>ডিফল্ট রেট (বিঘায় ৳)</label><input type="number" class="form-control" id="customer-rate" step="1" min="1" value="3000" placeholder="যেমন: ৩০০০"></div>
+        <div class="form-group"><label>পূর্বের বকেয়া (৳)</label><input type="number" class="form-control" id="customer-previous-due" step="1" min="0" value="0" placeholder="আগে থেকে বাকি থাকলে লিখুন"></div>
+        <p style="font-size:0.8rem;color:#6c757d;margin-bottom:12px">সফটওয়্যার ব্যবহারের আগে যে বকেয়া ছিল, সেটা এখানে লিখুন।</p>
+        <button type="submit" class="btn btn-primary btn-block">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal-overlay" id="modal-payment">
+    <div class="modal">
+      <div class="modal-header"><h3>পেমেন্ট আপডেট</h3><button class="close-btn" onclick="closeModal('payment')">&times;</button></div>
+      <form id="form-payment" onsubmit="savePayment(event)">
+        <input type="hidden" id="payment-record-id">
+        <div class="form-group"><label>কাস্টমার</label><input type="text" class="form-control" id="payment-customer-name" readonly></div>
+        <div class="form-group"><label>মোট বিল (৳)</label><input type="number" class="form-control" id="payment-total" readonly></div>
+        <div class="form-group"><label>ইতিমধ্যে আদায় (৳)</label><input type="number" class="form-control" id="payment-already" readonly></div>
+        <div class="form-group"><label>নতুন আদায় (৳) *</label><input type="number" class="form-control" id="payment-new" step="1" min="1" required></div>
+        <button type="submit" class="btn btn-success btn-block">পেমেন্ট সংরক্ষণ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Previous Due Payment Modal -->
+  <div class="modal-overlay" id="modal-prevdue">
+    <div class="modal">
+      <div class="modal-header"><h3>পূর্বের বকেয়া পরিশোধ</h3><button class="close-btn" onclick="closeModal('prevdue')">&times;</button></div>
+      <form id="form-prevdue" onsubmit="savePrevDuePayment(event)">
+        <input type="hidden" id="prevdue-customer-id">
+        <div class="form-group"><label>কাস্টমার</label><input type="text" class="form-control" id="prevdue-customer-name" readonly></div>
+        <div class="form-group"><label>বর্তমান পূর্বের বকেয়া (৳)</label><input type="number" class="form-control" id="prevdue-current" readonly></div>
+        <div class="form-group"><label>আদায়ের পরিমাণ (৳) *</label><input type="number" class="form-control" id="prevdue-pay" step="1" min="1" required></div>
+        <button type="submit" class="btn btn-success btn-block">পরিশোধ সংরক্ষণ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Expense Modal -->
+  <div class="modal-overlay" id="modal-expense">
+    <div class="modal">
+      <div class="modal-header"><h3 id="expense-modal-title">নতুন খরচ</h3><button class="close-btn" onclick="closeModal('expense')">&times;</button></div>
+      <form id="form-expense" onsubmit="saveExpense(event)">
+        <input type="hidden" id="expense-id">
+        <div class="form-group"><label>তারিখ *</label><input type="date" class="form-control" id="expense-date" required></div>
+        <div class="form-group">
+          <label>খরচের ধরন *</label>
+          <select class="form-control" id="expense-type" required>
+            <option value="diesel">ডিজেল</option>
+            <option value="electricity">বিদ্যুৎ</option>
+            <option value="maintenance">মেরামত</option>
+            <option value="other">অন্যান্য</option>
+          </select>
+        </div>
+        <div class="form-group"><label>টাকার পরিমাণ (৳) *</label><input type="number" class="form-control" id="expense-amount" step="1" min="1" required placeholder="যেমন: ৫০০"></div>
+        <div class="form-group"><label>নোট</label><input type="text" class="form-control" id="expense-note" placeholder="ঐচ্ছিক নোট..."></div>
+        <button type="submit" class="btn btn-warning btn-block">সংরক্ষণ করুন</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-overlay" id="modal-history">
+    <div class="modal">
+      <div class="modal-header"><h3 id="history-title">কাস্টমার হিস্ট্রি</h3><button class="close-btn" onclick="closeModal('history')">&times;</button></div>
+      <div id="history-customer-info" style="margin-bottom:14px"></div>
+      <div class="stats" id="history-stats" style="margin-bottom:14px"></div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- Bill Modal -->
+  <div class="modal-overlay" id="modal-bill">
+    <div class="modal">
+      <div class="modal-header no-print"><h3>বিল প্রিন্ট</h3><button class="close-btn" onclick="closeModal('bill')">&times;</button></div>
+      <div id="bill-content"></div>
+      <div class="row no-print" style="margin-top:16px"><button class="btn btn-primary btn-block" onclick="window.print()">প্রিন্ট করুন</button></div>
+    </div>
+  </div>
+
+  <div class="print-only" id="print-area"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const DB = {
+    get: function(key) {
+      try { return JSON.parse(localStorage.getItem('sech_' + key)) || []; }
+      catch(e) { return []; }
+    },
+    set: function(key, data) { localStorage.setItem('sech_' + key, JSON.stringify(data)); },
+    uid: function() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  };
+
+  const EXPENSE_TYPES = { diesel: 'ডিজেল', electricity: 'বিদ্যুৎ', maintenance: 'মেরামত', other: 'অন্যান্য' };
+
+  function getSettings() {
+    try {
+      return JSON.parse(localStorage.getItem('sech_settings')) || {};
+    } catch(e) { return {}; }
+  }
+  function setSettings(obj) {
+    localStorage.setItem('sech_settings', JSON.stringify(obj));
+  }
+  function orgName() {
+    return getSettings().orgName || 'সেচ পাম্প হিসাব';
+  }
+  function applyOrgBranding() {
+    var s = getSettings();
+    var title = document.getElementById('app-title');
+    var sub = document.getElementById('app-subtitle');
+    if (title) title.textContent = s.orgName || 'সেচ পাম্প হিসাব';
+    if (sub) {
+      var parts = [];
+      if (s.orgAddress) parts.push(s.orgAddress);
+      if (s.orgPhone) parts.push(s.orgPhone);
+      sub.textContent = parts.length ? parts.join(' • ') : 'বিঘা/কাঠা হিসাবে সহজ হিসাব ব্যবস্থা';
+    }
+  }
+  window.saveSettings = function() {
+    var name = document.getElementById('setting-org-name').value.trim();
+    if (!name) { alert('প্রতিষ্ঠানের নাম লিখুন'); return; }
+    setSettings({
+      orgName: name,
+      orgAddress: document.getElementById('setting-org-address').value.trim(),
+      orgPhone: document.getElementById('setting-org-phone').value.trim()
+    });
+    applyOrgBranding();
+    showToast('সেটিং সংরক্ষণ হয়েছে');
+  };
+  function loadSettingsForm() {
+    var s = getSettings();
+    var n = document.getElementById('setting-org-name');
+    if (!n) return;
+    n.value = s.orgName || '';
+    document.getElementById('setting-org-address').value = s.orgAddress || '';
+    document.getElementById('setting-org-phone').value = s.orgPhone || '';
+    // populate message customer select
+    var sel = document.getElementById('msg-customer');
+    if (sel) {
+      var customers = DB.get('customers');
+      sel.innerHTML = '<option value="">-- কাস্টমার বাছুন --</option>' +
+        customers.map(function(cu) {
+          return '<option value="' + cu.id + '">' + cu.name + (cu.phone ? ' (' + cu.phone + ')' : '') + '</option>';
+        }).join('');
+    }
+  }
+  function getCustomerBalance(customerId) {
+    var c = getCustomer(customerId);
+    var records = DB.get('records').filter(function(r) { return r.customerId === customerId; });
+    var totalBill = records.reduce(function(s, r) { return s + Number(r.total || 0); }, 0);
+    var totalPaid = records.reduce(function(s, r) { return s + Number(r.paid || 0); }, 0);
+    var recordDue = totalBill - totalPaid;
+    var prevDue = Number(c.previousDue || 0);
+    return {
+      customer: c,
+      totalBill: totalBill,
+      totalPaid: totalPaid,
+      recordDue: recordDue,
+      prevDue: prevDue,
+      totalDue: recordDue + prevDue
+    };
+  }
+  window.previewCustomerMessage = function() {
+    var cid = document.getElementById('msg-customer').value;
+    var ta = document.getElementById('msg-preview');
+    if (!cid) { ta.value = ''; return; }
+    var bal = getCustomerBalance(cid);
+    var c = bal.customer;
+    var s = getSettings();
+    var lines = [];
+    lines.push('প্রিয় গ্রাহক,');
+    lines.push((c.name || 'কাস্টমার') + ',');
+    lines.push('');
+    lines.push('আসসালামু আলাইকুম।');
+    lines.push((s.orgName || 'সেচ পাম্প') + ' থেকে আপনার হিসাব:');
+    lines.push('');
+    if (bal.prevDue > 0) lines.push('• পূর্বের বকেয়া: ' + formatMoney(bal.prevDue));
+    lines.push('• সেচের মোট বিল: ' + formatMoney(bal.totalBill));
+    lines.push('• মোট জমা/আদায়: ' + formatMoney(bal.totalPaid));
+    lines.push('• সেচের বাকি: ' + formatMoney(bal.recordDue));
+    lines.push('');
+    lines.push('★ সর্বমোট বাকি: ' + formatMoney(bal.totalDue));
+    lines.push('');
+    if (s.orgPhone) lines.push('যোগাযোগ: ' + s.orgPhone);
+    lines.push('ধন্যবাদ।');
+    ta.value = lines.join('\n');
+  };
+  window.copyCustomerMessage = function() {
+    var ta = document.getElementById('msg-preview');
+    if (!ta.value) { alert('আগে কাস্টমার বাছুন'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function() {
+        showToast('মেসেজ কপি হয়েছে — WhatsApp-এ পেস্ট করুন');
+      }).catch(function() {
+        ta.select();
+        document.execCommand('copy');
+        showToast('মেসেজ কপি হয়েছে');
+      });
+    } else {
+      ta.select();
+      document.execCommand('copy');
+      showToast('মেসেজ কপি হয়েছে');
+    }
+  };
+
+  function formatMoney(n) { return Number(n || 0).toLocaleString('bn-BD') + ' ৳'; }
+  function formatDate(d) {
+    if (!d) return '';
+    return new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 2200);
+  }
+  function getCustomer(id) {
+    return DB.get('customers').find(function(c) { return c.id === id; }) || {};
+  }
+
+  // Tabs
+  document.querySelectorAll('.nav-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab === 'dues') renderDues();
+      if (tab.dataset.tab === 'expense') renderExpenses();
+      if (tab.dataset.tab === 'settings') loadSettingsForm();
+      if (tab.dataset.tab === 'report') {
+        if (!document.getElementById('report-from').value) setReportRange('all');
+        else generateReport();
+      }
+    });
+  });
+
+  // Dashboard
+  function updateDashboard() {
+    var records = DB.get('records');
+    var expenses = DB.get('expenses');
+    var customers = DB.get('customers');
+    // সব সময়ের হিসাব
+    var sechTotal = records.reduce(function(s, r) { return s + Number(r.total || 0); }, 0);
+    var paid = records.reduce(function(s, r) { return s + Number(r.paid || 0); }, 0);
+    var sechDue = records.reduce(function(s, r) {
+      return s + Math.max(0, Number(r.total || 0) - Number(r.paid || 0));
+    }, 0);
+    var prevDue = customers.reduce(function(s, cu) {
+      return s + Number(cu.previousDue || 0);
+    }, 0);
+    // মোট আয় = সেচের বিল + পূর্বের বকেয়া
+    var total = sechTotal + prevDue;
+    var due = sechDue + prevDue;
+    var expTotal = expenses.reduce(function(s, e) { return s + Number(e.amount || 0); }, 0);
+    var profit = paid - expTotal;
+    document.getElementById('stat-total').textContent = formatMoney(total);
+    document.getElementById('stat-paid').textContent = formatMoney(paid);
+    document.getElementById('stat-sech-due').textContent = formatMoney(sechDue);
+    document.getElementById('stat-prev-due').textContent = formatMoney(prevDue);
+    document.getElementById('stat-due').textContent = formatMoney(due);
+    document.getElementById('stat-expense').textContent = formatMoney(expTotal);
+    document.getElementById('stat-profit-line').innerHTML = profit >= 0
+      ? 'নিট লাভ: <b style="color:#198754">' + formatMoney(profit) + '</b>'
+      : 'নিট লোকসান: <b style="color:#dc3545">' + formatMoney(Math.abs(profit)) + '</b>';
+  }
+
+  // Customers
+  window.renderCustomers = function(filter) {
+    filter = filter || '';
+    var list = document.getElementById('customers-list');
+    var customers = DB.get('customers');
+    if (filter) {
+      var f = filter.toLowerCase();
+      customers = customers.filter(function(c) {
+        return (c.name || '').toLowerCase().includes(f) || (c.phone || '').includes(f);
+      });
+    }
+    if (!customers.length) {
+      list.innerHTML = '<div class="empty">কোনো কাস্টমার নেই। নতুন কাস্টমার যোগ করুন।</div>';
+      return;
+    }
+    list.innerHTML = customers.map(function(c) {
+      var custRecords = DB.get('records').filter(function(r) { return r.customerId === c.id; });
+      var recordDue = custRecords.reduce(function(s, r) { return s + (Number(r.total||0) - Number(r.paid||0)); }, 0);
+      var prevDue = Number(c.previousDue || 0);
+      var totalDue = recordDue + prevDue;
+      var dueBadge = totalDue > 0 ? '<span class="badge badge-due">বাকি ' + formatMoney(totalDue) + '</span>' : '';
+      var prevLine = prevDue > 0 ? '<div class="meta" style="color:#842029">পূর্বের বকেয়া: ' + formatMoney(prevDue) + '</div>' : '';
+      return '<div class="list-item"><div class="info">' +
+        '<div class="name">' + c.name + ' ' + dueBadge + '</div>' +
+        '<div class="meta">' + (c.phone || 'মোবাইল নেই') + (c.address ? ' • ' + c.address : '') + '</div>' +
+        '<div class="meta">ডিফল্ট রেট: ' + formatMoney(c.rate || 0) + ' / বিঘা • মোট ' + custRecords.length + ' বার</div>' + prevLine + '</div>' +
+        '<div class="actions" style="flex-direction:column;gap:4px">' +
+        '<button class="btn btn-sm btn-primary" onclick="showCustomerHistory(\'' + c.id + '\')">হিস্ট্রি</button>' +
+        '<button class="btn btn-sm btn-success" onclick="sendDueMessage(\'' + c.id + '\')">মেসেজ</button>' +
+        '<button class="btn btn-sm btn-outline" onclick="editCustomer(\'' + c.id + '\')">এডিট</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteCustomer(\'' + c.id + '\')">মুছুন</button></div></div>';
+    }).join('');
+  };
+
+  window.openModal = function(type, id) {
+    id = id || null;
+    if (type === 'record') {
+      document.getElementById('record-modal-title').textContent = id ? 'সেচ রেকর্ড এডিট' : 'নতুন সেচ রেকর্ড';
+      document.getElementById('form-record').reset();
+      document.getElementById('record-id').value = id || '';
+      document.getElementById('record-date').value = today();
+      document.getElementById('record-paid').value = 0;
+      populateCustomerSelect();
+      if (id) {
+        var r = DB.get('records').find(function(x) { return x.id === id; });
+        if (r) {
+          document.getElementById('record-customer').value = r.customerId;
+          document.getElementById('record-date').value = r.date;
+          document.getElementById('record-katha').value = r.katha || r.area || '';
+          document.getElementById('record-rate').value = r.rate;
+          document.getElementById('record-total').value = r.total;
+          document.getElementById('record-hours').value = r.hours || '';
+          document.getElementById('record-paid').value = r.paid || 0;
+          document.getElementById('record-note').value = r.note || '';
+        }
+      } else {
+        var sel = document.getElementById('record-customer');
+        if (sel.options.length > 1) {
+          var c = getCustomer(sel.options[1].value);
+          document.getElementById('record-rate').value = c.rate || 3000;
+        }
+      }
+      calcTotal();
+      document.getElementById('modal-record').classList.add('show');
+    }
+    if (type === 'customer') {
+      document.getElementById('customer-modal-title').textContent = id ? 'কাস্টমার এডিট' : 'নতুন কাস্টমার';
+      document.getElementById('form-customer').reset();
+      document.getElementById('customer-id').value = id || '';
+      document.getElementById('customer-rate').value = 3000;
+      document.getElementById('customer-previous-due').value = 0;
+      if (id) {
+        var c = getCustomer(id);
+        document.getElementById('customer-name').value = c.name || '';
+        document.getElementById('customer-phone').value = c.phone || '';
+        document.getElementById('customer-address').value = c.address || '';
+        document.getElementById('customer-rate').value = c.rate || 3000;
+        document.getElementById('customer-previous-due').value = c.previousDue || 0;
+      }
+      document.getElementById('modal-customer').classList.add('show');
+    }
+    if (type === 'payment') document.getElementById('modal-payment').classList.add('show');
+    if (type === 'expense') {
+      document.getElementById('expense-modal-title').textContent = id ? 'খরচ এডিট' : 'নতুন খরচ';
+      document.getElementById('form-expense').reset();
+      document.getElementById('expense-id').value = id || '';
+      document.getElementById('expense-date').value = today();
+      if (id) {
+        var e = DB.get('expenses').find(function(x) { return x.id === id; });
+        if (e) {
+          document.getElementById('expense-date').value = e.date;
+          document.getElementById('expense-type').value = e.type;
+          document.getElementById('expense-amount').value = e.amount;
+          document.getElementById('expense-note').value = e.note || '';
+        }
+      }
+      document.getElementById('modal-expense').classList.add('show');
+    }
+  };
+
+  window.closeModal = function(type) {
+    document.getElementById('modal-' + type).classList.remove('show');
+  };
+
+  function populateCustomerSelect() {
+    var sel = document.getElementById('record-customer');
+    var customers = DB.get('customers');
+    sel.innerHTML = '<option value="">-- কাস্টমার বাছুন --</option>' +
+      customers.map(function(c) {
+        return '<option value="' + c.id + '">' + c.name + (c.phone ? ' (' + c.phone + ')' : '') + '</option>';
+      }).join('');
+  }
+
+  window.saveCustomer = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('customer-id').value;
+    var data = {
+      id: id || DB.uid(),
+      name: document.getElementById('customer-name').value.trim(),
+      phone: document.getElementById('customer-phone').value.trim(),
+      address: document.getElementById('customer-address').value.trim(),
+      rate: Number(document.getElementById('customer-rate').value) || 3000,
+      previousDue: Number(document.getElementById('customer-previous-due').value) || 0
+    };
+    var customers = DB.get('customers');
+    if (id) {
+      customers = customers.map(function(c) { return c.id === id ? data : c; });
+      showToast('কাস্টমার আপডেট হয়েছে');
+    } else {
+      customers.push(data);
+      showToast('নতুন কাস্টমার যোগ হয়েছে');
+    }
+    DB.set('customers', customers);
+    closeModal('customer');
+    renderCustomers();
+    updateDashboard();
+  };
+
+  window.editCustomer = function(id) { openModal('customer', id); };
+  window.deleteCustomer = function(id) {
+    if (!confirm('এই কাস্টমার মুছে ফেলবেন?')) return;
+    DB.set('customers', DB.get('customers').filter(function(c) { return c.id !== id; }));
+    renderCustomers();
+    updateDashboard();
+    showToast('কাস্টমার মুছে ফেলা হয়েছে');
+  };
+
+  // Customer History
+  window.showCustomerHistory = function(customerId) {
+    var c = getCustomer(customerId);
+    if (!c.id) return;
+    document.getElementById('history-title').textContent = c.name + ' — হিস্ট্রি';
+    document.getElementById('history-customer-info').innerHTML =
+      '<div style="background:#f0f4f8;padding:12px;border-radius:10px">' +
+      '<div style="font-weight:700;font-size:1.05rem">' + c.name + '</div>' +
+      '<div class="meta" style="margin-top:4px">' + (c.phone || 'মোবাইল নেই') + (c.address ? ' • ' + c.address : '') + '</div>' +
+      '<div class="meta">ডিফল্ট রেট: ' + formatMoney(c.rate || 0) + ' / বিঘা</div>' +
+      (Number(c.previousDue||0) > 0 ? '<div class="meta" style="color:#842029;font-weight:600">পূর্বের বকেয়া: ' + formatMoney(c.previousDue) + '</div>' : '') +
+      '</div>';
+
+    var records = DB.get('records').filter(function(r) { return r.customerId === customerId; });
+    records.sort(function(a, b) { return b.date.localeCompare(a.date); });
+    var totalBill = records.reduce(function(s, r) { return s + Number(r.total || 0); }, 0);
+    var totalPaid = records.reduce(function(s, r) { return s + Number(r.paid || 0); }, 0);
+    var recordDue = totalBill - totalPaid;
+    var prevDue = Number(c.previousDue || 0);
+    var totalDue = recordDue + prevDue;
+    var totalKatha = records.reduce(function(s, r) { return s + Number(r.katha || r.area || 0); }, 0);
+
+    var prevDueHtml = prevDue > 0
+      ? '<div class="stat-box red" style="grid-column:span 2"><div class="label">পূর্বের বকেয়া</div><div class="value" style="font-size:1.1rem">' + formatMoney(prevDue) +
+        ' <button class="btn btn-sm btn-success" style="margin-left:8px" onclick="openPrevDuePayment(\'' + c.id + '\')">পরিশোধ</button></div></div>'
+      : '';
+
+    document.getElementById('history-stats').innerHTML =
+      '<div class="stat-box"><div class="label">মোট বিল</div><div class="value" style="font-size:1.1rem">' + formatMoney(totalBill) + '</div></div>' +
+      '<div class="stat-box green"><div class="label">মোট আদায়</div><div class="value" style="font-size:1.1rem">' + formatMoney(totalPaid) + '</div></div>' +
+      '<div class="stat-box red"><div class="label">সেচের বাকি</div><div class="value" style="font-size:1.1rem">' + formatMoney(recordDue) + '</div></div>' +
+      '<div class="stat-box yellow"><div class="label">মোট জমি</div><div class="value" style="font-size:1rem">' + totalKatha + ' কাঠা<br><small>(' + (totalKatha/20).toFixed(2) + ' বিঘা)</small></div></div>' +
+      prevDueHtml +
+      '<div class="stat-box" style="grid-column:span 2;background:#f8d7da"><div class="label">সর্বমোট বাকি (সেচ + পূর্বের)</div><div class="value" style="font-size:1.2rem;color:#842029">' + formatMoney(totalDue) + '</div></div>';
+
+    var listEl = document.getElementById('history-list');
+    if (!records.length) {
+      listEl.innerHTML = '<div class="empty">এই কাস্টমারের কোনো সেচ রেকর্ড নেই</div>';
+    } else {
+      listEl.innerHTML = '<div style="font-weight:600;margin-bottom:8px;font-size:0.9rem">মোট ' + records.length + ' টি রেকর্ড</div>' +
+        records.map(function(r) {
+          var due = Number(r.total) - Number(r.paid || 0);
+          var badge = due <= 0 ? '<span class="badge badge-paid">পরিশোধিত</span>' :
+            r.paid > 0 ? '<span class="badge badge-partial">আংশিক</span>' :
+            '<span class="badge badge-due">বাকি</span>';
+          var katha = r.katha || r.area || 0;
+          var payBtn = due > 0 ? '<button class="btn btn-sm btn-success" onclick="closeModal(\'history\');openPayment(\'' + r.id + '\')">পেমেন্ট</button>' : '';
+          return '<div class="list-item" style="margin-bottom:8px"><div class="info">' +
+            '<div class="name">' + formatDate(r.date) + ' ' + badge + '</div>' +
+            '<div class="meta">' + katha + ' কাঠা • রেট ' + formatMoney(r.rate) + '/বিঘা' + (r.hours ? ' • ' + r.hours + ' ঘণ্টা' : '') + '</div>' +
+            '<div class="meta">আদায়: ' + formatMoney(r.paid || 0) + ' | বাকি: ' + formatMoney(due) + '</div></div>' +
+            '<div style="text-align:right"><div class="amount">' + formatMoney(r.total) + '</div>' +
+            '<div class="actions" style="margin-top:4px;justify-content:flex-end;flex-direction:column;gap:4px">' +
+            '<button class="btn btn-sm btn-outline" onclick="printBill(\'' + r.id + '\')">বিল</button>' + payBtn +
+            '<button class="btn btn-sm btn-primary" onclick="closeModal(\'history\');editRecord(\'' + r.id + '\')">সম্পাদন</button>' +
+            '</div></div></div>';
+        }).join('');
+    }
+    document.getElementById('modal-history').classList.add('show');
+  };
+
+  // Records
+  function calcTotal() {
+    var katha = Number(document.getElementById('record-katha').value) || 0;
+    var rate = Number(document.getElementById('record-rate').value) || 0;
+    var total = Math.round((katha / 20) * rate);
+    document.getElementById('record-total').value = total;
+    var hint = document.getElementById('calc-hint');
+    if (katha > 0 && rate > 0) {
+      hint.innerHTML = 'হিসাব: ' + katha + ' কাঠা = ' + (katha/20).toFixed(2) + ' বিঘা × ' + rate.toLocaleString('bn-BD') + ' ৳ = <b>' + total.toLocaleString('bn-BD') + ' ৳</b>';
+    } else {
+      hint.innerHTML = 'হিসাব: (কাঠা ÷ ২০) × বিঘায় রেট = মোট টাকা';
+    }
+  }
+  document.getElementById('record-katha').addEventListener('input', calcTotal);
+  document.getElementById('record-rate').addEventListener('input', calcTotal);
+  document.getElementById('record-customer').addEventListener('change', function() {
+    var c = getCustomer(this.value);
+    if (c.rate) document.getElementById('record-rate').value = c.rate;
+    calcTotal();
+  });
+
+  window.saveRecord = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('record-id').value;
+    var total = Number(document.getElementById('record-total').value) || 0;
+    var paid = Number(document.getElementById('record-paid').value) || 0;
+    if (paid > total) { alert('আদায়কৃত টাকা মোট বিলের চেয়ে বেশি হতে পারে না!'); return; }
+    var katha = Number(document.getElementById('record-katha').value) || 0;
+    var data = {
+      id: id || DB.uid(),
+      customerId: document.getElementById('record-customer').value,
+      date: document.getElementById('record-date').value,
+      katha: katha, area: katha,
+      rate: Number(document.getElementById('record-rate').value),
+      total: total,
+      hours: Number(document.getElementById('record-hours').value) || 0,
+      paid: paid,
+      note: document.getElementById('record-note').value.trim(),
+      createdAt: new Date().toISOString()
+    };
+    var records = DB.get('records');
+    if (id) {
+      records = records.map(function(r) { return r.id === id ? data : r; });
+      showToast('রেকর্ড আপডেট হয়েছে');
+    } else {
+      records.unshift(data);
+      showToast('নতুন সেচ রেকর্ড যোগ হয়েছে');
+    }
+    DB.set('records', records);
+    closeModal('record');
+    renderRecords();
+    updateDashboard();
+  };
+
+  window.renderRecords = function(filter) {
+    filter = filter || '';
+    var list = document.getElementById('records-list');
+    var records = DB.get('records');
+    if (filter) {
+      var f = filter.toLowerCase();
+      records = records.filter(function(r) {
+        return (getCustomer(r.customerId).name || '').toLowerCase().includes(f);
+      });
+    }
+    if (!records.length) {
+      list.innerHTML = '<div class="empty">কোনো সেচ রেকর্ড নেই। নতুন সেচ যোগ করুন।</div>';
+      return;
+    }
+    list.innerHTML = records.map(function(r) {
+      var c = getCustomer(r.customerId);
+      var due = Number(r.total) - Number(r.paid || 0);
+      var badge = due <= 0 ? '<span class="badge badge-paid">পরিশোধিত</span>' :
+        r.paid > 0 ? '<span class="badge badge-partial">আংশিক</span>' :
+        '<span class="badge badge-due">বাকি</span>';
+      var katha = r.katha || r.area || 0;
+      var payBtn = due > 0 ? '<button class="btn btn-sm btn-success" onclick="openPayment(\'' + r.id + '\')">পেমেন্ট</button>' : '';
+      return '<div class="list-item"><div class="info">' +
+        '<div class="name">' + (c.name || 'অজানা') + ' ' + badge + '</div>' +
+        '<div class="meta">' + formatDate(r.date) + ' • ' + katha + ' কাঠা (' + (katha/20).toFixed(2) + ' বিঘা)</div>' +
+        '<div class="meta">রেট: ' + formatMoney(r.rate) + '/বিঘা' + (r.hours ? ' • ' + r.hours + ' ঘণ্টা' : '') + (r.note ? ' • ' + r.note : '') + '</div>' +
+        '<div class="meta">আদায়: ' + formatMoney(r.paid || 0) + ' | বাকি: ' + formatMoney(due) + '</div></div>' +
+        '<div style="text-align:right"><div class="amount">' + formatMoney(r.total) + '</div>' +
+        '<div class="actions" style="margin-top:6px;justify-content:flex-end;flex-wrap:wrap">' +
+        '<button class="btn btn-sm btn-outline" onclick="printBill(\'' + r.id + '\')">বিল</button>' + payBtn +
+        '<button class="btn btn-sm btn-outline" onclick="editRecord(\'' + r.id + '\')">এডিট</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteRecord(\'' + r.id + '\')">মুছুন</button></div></div></div>';
+    }).join('');
+  };
+
+  window.editRecord = function(id) { openModal('record', id); };
+  window.deleteRecord = function(id) {
+    if (!confirm('এই রেকর্ড মুছে ফেলবেন?')) return;
+    DB.set('records', DB.get('records').filter(function(r) { return r.id !== id; }));
+    renderRecords();
+    updateDashboard();
+    showToast('রেকর্ড মুছে ফেলা হয়েছে');
+  };
+
+  // Bill
+  window.printBill = function(recordId) {
+    var r = DB.get('records').find(function(x) { return x.id === recordId; });
+    if (!r) return;
+    var c = getCustomer(r.customerId);
+    var due = Number(r.total) - Number(r.paid || 0);
+    var katha = r.katha || r.area || 0;
+    var prevDue = Number(c.previousDue || 0);
+    var bal = getCustomerBalance(r.customerId);
+    var s = getSettings();
+    var orgTitle = s.orgName || 'সেচ পাম্প বিল';
+    var orgSub = [];
+    if (s.orgAddress) orgSub.push(s.orgAddress);
+    if (s.orgPhone) orgSub.push(s.orgPhone);
+
+    var billHtml =
+      '<div class="bill-paper">' +
+      '<div class="bill-header">' +
+      '<h2>' + orgTitle + '</h2>' +
+      (orgSub.length ? '<p>' + orgSub.join(' • ') + '</p>' : '') +
+      '<p style="margin-top:6px"><b>সেচ বিল</b> • তারিখ: ' + formatDate(r.date) + '</p>' +
+      '</div>' +
+      '<div class="bill-row"><span>কাস্টমার:</span><span><b>' + (c.name || 'অজানা') + '</b></span></div>' +
+      (c.phone ? '<div class="bill-row"><span>মোবাইল:</span><span>' + c.phone + '</span></div>' : '') +
+      (c.address ? '<div class="bill-row"><span>ঠিকানা:</span><span>' + c.address + '</span></div>' : '') +
+      '<div style="border-top:1px dashed #ccc;margin:10px 0"></div>' +
+      '<div class="bill-row"><span>জমির পরিমাণ:</span><span>' + katha + ' কাঠা (' + (katha/20).toFixed(2) + ' বিঘা)</span></div>' +
+      '<div class="bill-row"><span>রেট:</span><span>' + formatMoney(r.rate) + ' / বিঘা</span></div>' +
+      (r.hours ? '<div class="bill-row"><span>সময়:</span><span>' + r.hours + ' ঘণ্টা</span></div>' : '') +
+      (r.note ? '<div class="bill-row"><span>নোট:</span><span>' + r.note + '</span></div>' : '') +
+      '<div class="bill-row total"><span>এই সেচের বিল:</span><span>' + formatMoney(r.total) + '</span></div>' +
+      '<div class="bill-row"><span>এই বিলে আদায়:</span><span>' + formatMoney(r.paid || 0) + '</span></div>' +
+      '<div class="bill-row" style="font-weight:600;color:' + (due > 0 ? '#dc3545' : '#198754') + '"><span>এই বিলের বাকি:</span><span>' + formatMoney(due) + '</span></div>' +
+      '<div style="border-top:1px dashed #ccc;margin:10px 0"></div>' +
+      (prevDue > 0 ? '<div class="bill-row"><span>পূর্বের বকেয়া:</span><span style="color:#842029">' + formatMoney(prevDue) + '</span></div>' : '') +
+      '<div class="bill-row"><span>সব সেচের মোট আদায়:</span><span>' + formatMoney(bal.totalPaid) + '</span></div>' +
+      '<div class="bill-row total" style="color:#842029"><span>সর্বমোট বাকি:</span><span>' + formatMoney(bal.totalDue) + '</span></div>' +
+      '<div class="bill-footer">ধন্যবাদ' + (s.orgName ? ' • ' + s.orgName : '') + '</div></div>';
+
+    document.getElementById('bill-content').innerHTML = billHtml;
+    document.getElementById('print-area').innerHTML = billHtml;
+    document.getElementById('modal-bill').classList.add('show');
+  };
+
+  window.sendDueMessage = function(customerId) {
+    // open settings tab conceptually - set customer and copy message
+    var sel = document.getElementById('msg-customer');
+    if (sel) {
+      // ensure options loaded
+      loadSettingsForm();
+      sel.value = customerId;
+      previewCustomerMessage();
+    }
+    // switch to settings tab
+    document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.querySelectorAll('.tab-content').forEach(function(t) { t.classList.remove('active'); });
+    var tabBtn = document.querySelector('.nav-tab[data-tab="settings"]');
+    if (tabBtn) tabBtn.classList.add('active');
+    document.getElementById('tab-settings').classList.add('active');
+    loadSettingsForm();
+    if (sel) { sel.value = customerId; previewCustomerMessage(); }
+    setTimeout(function() { copyCustomerMessage(); }, 200);
+  };
+
+  // Payment
+  window.openPayment = function(recordId) {
+    var r = DB.get('records').find(function(x) { return x.id === recordId; });
+    if (!r) return;
+    var c = getCustomer(r.customerId);
+    document.getElementById('payment-record-id').value = recordId;
+    document.getElementById('payment-customer-name').value = c.name || '';
+    document.getElementById('payment-total').value = r.total;
+    document.getElementById('payment-already').value = r.paid || 0;
+    document.getElementById('payment-new').value = '';
+    document.getElementById('payment-new').max = Number(r.total) - Number(r.paid || 0);
+    openModal('payment');
+  };
+
+  window.savePayment = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('payment-record-id').value;
+    var newPay = Number(document.getElementById('payment-new').value) || 0;
+    var records = DB.get('records').map(function(r) {
+      if (r.id === id) {
+        var paid = Math.min(Number(r.paid || 0) + newPay, r.total);
+        return Object.assign({}, r, { paid: paid });
+      }
+      return r;
+    });
+    DB.set('records', records);
+    closeModal('payment');
+    renderRecords();
+    updateDashboard();
+    showToast('পেমেন্ট সফলভাবে যোগ হয়েছে');
+  };
+
+  // Expenses
+  window.saveExpense = function(e) {
+    e.preventDefault();
+    var id = document.getElementById('expense-id').value;
+    var data = {
+      id: id || DB.uid(),
+      date: document.getElementById('expense-date').value,
+      type: document.getElementById('expense-type').value,
+      amount: Number(document.getElementById('expense-amount').value),
+      note: document.getElementById('expense-note').value.trim()
+    };
+    var expenses = DB.get('expenses');
+    if (id) {
+      expenses = expenses.map(function(x) { return x.id === id ? data : x; });
+      showToast('খরচ আপডেট হয়েছে');
+    } else {
+      expenses.unshift(data);
+      showToast('নতুন খরচ যোগ হয়েছে');
+    }
+    DB.set('expenses', expenses);
+    closeModal('expense');
+    renderExpenses();
+    updateDashboard();
+  };
+
+  window.renderExpenses = function() {
+    var list = document.getElementById('expense-list');
+    var expenses = DB.get('expenses');
+    if (!expenses.length) {
+      list.innerHTML = '<div class="empty">কোনো খরচ নেই। ডিজেল/বিদ্যুৎ খরচ যোগ করুন।</div>';
+      return;
+    }
+    list.innerHTML = expenses.map(function(e) {
+      return '<div class="list-item"><div class="info">' +
+        '<div class="name">' + (EXPENSE_TYPES[e.type] || e.type) + '</div>' +
+        '<div class="meta">' + formatDate(e.date) + (e.note ? ' • ' + e.note : '') + '</div></div>' +
+        '<div style="text-align:right"><div class="amount" style="color:var(--warning)">' + formatMoney(e.amount) + '</div>' +
+        '<div class="actions" style="margin-top:4px;justify-content:flex-end">' +
+        '<button class="btn btn-sm btn-outline" onclick="openModal(\'expense\',\'' + e.id + '\')">এডিট</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteExpense(\'' + e.id + '\')">মুছুন</button></div></div></div>';
+    }).join('');
+  };
+
+  window.deleteExpense = function(id) {
+    if (!confirm('এই খরচ মুছে ফেলবেন?')) return;
+    DB.set('expenses', DB.get('expenses').filter(function(e) { return e.id !== id; }));
+    renderExpenses();
+    updateDashboard();
+    showToast('খরচ মুছে ফেলা হয়েছে');
+  };
+
+  // Dues
+  var duesViewMode = 'detail';
+  window.setDuesView = function(mode) {
+    duesViewMode = mode || 'list';
+    var btnList = document.getElementById('dues-view-list');
+    var btnDetail = document.getElementById('dues-view-detail');
+    if (btnList && btnDetail) {
+      if (duesViewMode === 'list') {
+        btnList.className = 'btn btn-sm btn-primary';
+        btnDetail.className = 'btn btn-sm btn-outline';
+      } else {
+        btnList.className = 'btn btn-sm btn-outline';
+        btnDetail.className = 'btn btn-sm btn-primary';
+      }
+    }
+    renderDues();
+  };
+
+  window.renderDues = function() {
+    var list = document.getElementById('dues-list');
+    var summaryEl = document.getElementById('dues-summary');
+    var records = DB.get('records').filter(function(r) { return Number(r.total) - Number(r.paid || 0) > 0; });
+    var customers = DB.get('customers');
+    var byCustomer = {};
+    records.forEach(function(r) {
+      if (!byCustomer[r.customerId]) byCustomer[r.customerId] = { totalDue: 0, items: [], prevDue: 0 };
+      var due = Number(r.total) - Number(r.paid || 0);
+      byCustomer[r.customerId].totalDue += due;
+      byCustomer[r.customerId].items.push(Object.assign({}, r, { due: due }));
+    });
+    customers.forEach(function(cust) {
+      var pd = Number(cust.previousDue || 0);
+      if (pd > 0) {
+        if (!byCustomer[cust.id]) byCustomer[cust.id] = { totalDue: 0, items: [], prevDue: 0 };
+        byCustomer[cust.id].prevDue = pd;
+        byCustomer[cust.id].totalDue += pd;
+      }
+    });
+
+    var grandTotal = 0, totalPrev = 0, totalRecordDue = 0, custCount = 0;
+    Object.keys(byCustomer).forEach(function(cid) {
+      var g = byCustomer[cid];
+      grandTotal += g.totalDue;
+      totalPrev += g.prevDue;
+      totalRecordDue += (g.totalDue - g.prevDue);
+      custCount += 1;
+    });
+
+    if (summaryEl) {
+      summaryEl.innerHTML =
+        '<div class="dues-summary-row">' +
+        '<div class="cell highlight"><div class="lbl">সর্বমোট বাকি</div><div class="val">' + formatMoney(grandTotal) + '</div></div>' +
+        '<div class="cell"><div class="lbl">কাস্টমার</div><div class="val">' + custCount.toLocaleString('bn-BD') + ' জন</div></div>' +
+        '<div class="cell"><div class="lbl">পূর্বের বকেয়া</div><div class="val">' + formatMoney(totalPrev) + '</div></div>' +
+        '<div class="cell"><div class="lbl">সেচের বাকি</div><div class="val">' + formatMoney(totalRecordDue) + '</div></div>' +
+        '</div>';
+    }
+
+    if (!Object.keys(byCustomer).length) {
+      list.innerHTML = '<div class="empty">কোনো বাকি নেই। সব পরিশোধিত!</div>';
+      return;
+    }
+
+    var sortedIds = Object.keys(byCustomer).sort(function(a, b) {
+      return byCustomer[b].totalDue - byCustomer[a].totalDue;
+    });
+
+    // ===== তালিকা ভিউ (লিস্ট/টেবিল) =====
+    if (duesViewMode === 'list') {
+      var html = '<div class="card" style="overflow-x:auto"><table class="report-table"><thead><tr>';
+      html += '<th>ক্রমিক</th><th>কাস্টমার</th><th>মোবাইল</th>';
+      html += '<th class="right">মোট মূল্য</th><th class="right">মোট জমা</th>';
+      html += '<th class="right">পূর্বের বকেয়া</th><th class="right">সেচের বাকি</th><th class="right">মোট বাকি</th>';
+      html += '</tr></thead><tbody>';
+      var sl = 1;
+      var sumMulya = 0, sumJoma = 0;
+      sortedIds.forEach(function(cid) {
+        var cu = getCustomer(cid);
+        var g = byCustomer[cid];
+        var sechDue = g.totalDue - g.prevDue;
+        // এই কাস্টমারের সব সেচ রেকর্ড থেকে মূল্য ও জমা
+        var allRecs = DB.get('records').filter(function(r) { return r.customerId === cid; });
+        var sechBill = allRecs.reduce(function(s, r) { return s + Number(r.total || 0); }, 0);
+        var sechPaid = allRecs.reduce(function(s, r) { return s + Number(r.paid || 0); }, 0);
+        // মোট মূল্য = শুধু সেচের বিল (পূর্বের বকেয়া আলাদা)
+        var mulya = sechBill;
+        var joma = sechPaid;
+        sumMulya += mulya;
+        sumJoma += joma;
+        html += '<tr>';
+        html += '<td>' + sl + '</td>';
+        html += '<td><b>' + (cu.name || 'অজানা') + '</b></td>';
+        html += '<td>' + (cu.phone || '—') + '</td>';
+        html += '<td class="right">' + Number(mulya).toLocaleString('bn-BD') + '</td>';
+        html += '<td class="right" style="color:#198754">' + Number(joma).toLocaleString('bn-BD') + '</td>';
+        html += '<td class="right">' + (g.prevDue > 0 ? Number(g.prevDue).toLocaleString('bn-BD') : '—') + '</td>';
+        html += '<td class="right">' + (sechDue > 0 ? Number(sechDue).toLocaleString('bn-BD') : '—') + '</td>';
+        html += '<td class="right" style="color:#842029;font-weight:700">' + Number(g.totalDue).toLocaleString('bn-BD') + '</td>';
+        html += '</tr>';
+        sl += 1;
+      });
+      html += '</tbody><tfoot><tr>';
+      html += '<td colspan="3"><b>মোট</b></td>';
+      html += '<td class="right"><b>' + Number(sumMulya).toLocaleString('bn-BD') + '</b></td>';
+      html += '<td class="right" style="color:#198754"><b>' + Number(sumJoma).toLocaleString('bn-BD') + '</b></td>';
+      html += '<td class="right"><b>' + Number(totalPrev).toLocaleString('bn-BD') + '</b></td>';
+      html += '<td class="right"><b>' + Number(totalRecordDue).toLocaleString('bn-BD') + '</b></td>';
+      html += '<td class="right" style="color:#842029"><b>' + Number(grandTotal).toLocaleString('bn-BD') + '</b></td>';
+      html += '</tr></tfoot></table></div>';
+
+      // Compact action list
+      html += '<div class="card"><div style="font-weight:600;margin-bottom:8px">দ্রুত পরিশোধ</div>';
+      sortedIds.forEach(function(cid) {
+        var cu = getCustomer(cid);
+        var g = byCustomer[cid];
+        html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;gap:8px">';
+        html += '<div><b>' + (cu.name || '') + '</b> <span class="meta">' + formatMoney(g.totalDue) + '</span></div>';
+        html += '<div style="display:flex;gap:4px">';
+        if (g.prevDue > 0) {
+          html += '<button class="btn btn-sm btn-warning" onclick="openPrevDuePayment(\'' + cid + '\')">পূর্বের</button>';
+        }
+        if (g.items.length) {
+          html += '<button class="btn btn-sm btn-success" onclick="openPayment(\'' + g.items[0].id + '\')">সেচ পেমেন্ট</button>';
+        }
+        html += '<button class="btn btn-sm btn-outline" onclick="showCustomerHistory(\'' + cid + '\')">হিস্ট্রি</button>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+      list.innerHTML = html;
+      return;
+    }
+
+    // ===== বিস্তারিত ভিউ =====
+    var html = '';
+    var sl = 1;
+    sortedIds.forEach(function(cid) {
+      var c = getCustomer(cid);
+      var g = byCustomer[cid];
+      // Sort items by date
+      g.items.sort(function(a, b) { return a.date.localeCompare(b.date); });
+
+      html += '<div class="card" style="margin-bottom:12px">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px">';
+      html += '<div><div style="font-weight:700;font-size:1.05rem">' + sl + '. ' + (c.name || 'অজানা') + '</div>';
+      html += '<div class="meta">' + (c.phone || '') + (c.address ? ' • ' + c.address : '') + '</div></div>';
+      html += '<div style="text-align:right"><div class="amount" style="color:var(--danger);font-size:1.15rem">' + formatMoney(g.totalDue) + '</div>';
+      html += '<div class="meta">মোট বাকি</div></div></div>';
+
+      // Detail table
+      html += '<table class="report-table"><thead><tr>';
+      html += '<th>বিবরণ</th><th>তারিখ</th><th class="right">বিল</th><th class="right">আদায়</th><th class="right">বাকি</th><th></th>';
+      html += '</tr></thead><tbody>';
+
+      if (g.prevDue > 0) {
+        html += '<tr style="background:#fff3cd">';
+        html += '<td><b>পূর্বের বকেয়া</b></td><td>—</td><td class="right">—</td><td class="right">—</td>';
+        html += '<td class="right" style="color:#842029;font-weight:700">' + Number(g.prevDue).toLocaleString('bn-BD') + '</td>';
+        html += '<td><button class="btn btn-sm btn-success" style="padding:2px 8px" onclick="openPrevDuePayment(\'' + cid + '\')">পরিশোধ</button></td>';
+        html += '</tr>';
+      }
+
+      g.items.forEach(function(item) {
+        var katha = item.katha || item.area || 0;
+        html += '<tr>';
+        html += '<td>সেচ ' + katha + ' কাঠা' + (item.note ? ' (' + item.note + ')' : '') + '</td>';
+        html += '<td>' + formatDate(item.date) + '</td>';
+        html += '<td class="right">' + Number(item.total).toLocaleString('bn-BD') + '</td>';
+        html += '<td class="right">' + Number(item.paid || 0).toLocaleString('bn-BD') + '</td>';
+        html += '<td class="right" style="color:#842029;font-weight:600">' + Number(item.due).toLocaleString('bn-BD') + '</td>';
+        html += '<td><button class="btn btn-sm btn-success" style="padding:2px 8px" onclick="openPayment(\'' + item.id + '\')">পেমেন্ট</button></td>';
+        html += '</tr>';
+      });
+
+      html += '</tbody><tfoot><tr>';
+      html += '<td colspan="4"><b>এই কাস্টমারের মোট বাকি</b></td>';
+      html += '<td class="right" style="color:#842029">' + Number(g.totalDue).toLocaleString('bn-BD') + '</td><td></td>';
+      html += '</tr></tfoot></table>';
+      html += '</div>';
+      sl += 1;
+    });
+
+    // Grand total footer
+    html += '<div class="card" style="background:#f8d7da;border:2px solid #dc3545">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:center">';
+    html += '<div style="font-weight:700;font-size:1.1rem">সর্বমোট বাকি (' + custCount + ' জন)</div>';
+    html += '<div style="font-weight:700;font-size:1.3rem;color:#842029">' + formatMoney(grandTotal) + '</div>';
+    html += '</div>';
+    html += '<div class="meta" style="margin-top:6px">পূর্বের বকেয়া: ' + formatMoney(totalPrev) + ' + সেচের বাকি: ' + formatMoney(totalRecordDue) + '</div>';
+    html += '</div>';
+
+    list.innerHTML = html;
+  };
+
+  window.exportDuesCSV = function() {
+    var records = DB.get('records').filter(function(r) { return Number(r.total) - Number(r.paid || 0) > 0; });
+    var customers = DB.get('customers');
+    var csv = '\uFEFFক্রমিক,কাস্টমার,মোবাইল,ঠিকানা,বিবরণ,তারিখ,বিল,আদায়,বাকি\\n';
+    var sl = 1;
+    var byCustomer = {};
+    records.forEach(function(r) {
+      if (!byCustomer[r.customerId]) byCustomer[r.customerId] = { items: [], prevDue: 0 };
+      byCustomer[r.customerId].items.push(r);
+    });
+    customers.forEach(function(cust) {
+      var pd = Number(cust.previousDue || 0);
+      if (pd > 0) {
+        if (!byCustomer[cust.id]) byCustomer[cust.id] = { items: [], prevDue: 0 };
+        byCustomer[cust.id].prevDue = pd;
+      } else if (byCustomer[cust.id]) {
+        byCustomer[cust.id].prevDue = 0;
+      }
+    });
+    Object.keys(byCustomer).forEach(function(cid) {
+      var c = getCustomer(cid);
+      var g = byCustomer[cid];
+      if (g.prevDue > 0) {
+        csv += sl + ',"' + (c.name||'') + '","' + (c.phone||'') + '","' + (c.address||'') + '","পূর্বের বকেয়া",—,—,—,' + g.prevDue + '\\n';
+      }
+      g.items.forEach(function(r) {
+        var due = Number(r.total) - Number(r.paid || 0);
+        var katha = r.katha || r.area || 0;
+        csv += sl + ',"' + (c.name||'') + '","' + (c.phone||'') + '","' + (c.address||'') + '","সেচ ' + katha + ' কাঠা","' + r.date + '",' + r.total + ',' + (r.paid||0) + ',' + due + '\\n';
+      });
+      sl += 1;
+    });
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'baki-report-' + today() + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('বাকির CSV ডাউনলোড হয়েছে');
+  };
+
+    window.printDuesReport = function() {
+    var records = DB.get('records').filter(function(r) { return Number(r.total) - Number(r.paid || 0) > 0; });
+    var customers = DB.get('customers');
+    var byCustomer = {};
+    records.forEach(function(r) {
+      if (!byCustomer[r.customerId]) byCustomer[r.customerId] = { totalDue: 0, items: [], prevDue: 0 };
+      var due = Number(r.total) - Number(r.paid || 0);
+      byCustomer[r.customerId].totalDue += due;
+      byCustomer[r.customerId].items.push(Object.assign({}, r, { due: due }));
+    });
+    customers.forEach(function(cust) {
+      var pd = Number(cust.previousDue || 0);
+      if (pd > 0) {
+        if (!byCustomer[cust.id]) byCustomer[cust.id] = { totalDue: 0, items: [], prevDue: 0 };
+        byCustomer[cust.id].prevDue = pd;
+        byCustomer[cust.id].totalDue += pd;
+      }
+    });
+    var grandTotal = 0, totalPrev = 0, totalRecordDue = 0, custCount = 0;
+    Object.keys(byCustomer).forEach(function(cid) {
+      var g = byCustomer[cid];
+      grandTotal += g.totalDue;
+      totalPrev += g.prevDue;
+      totalRecordDue += (g.totalDue - g.prevDue);
+      custCount += 1;
+    });
+    var sortedIds = Object.keys(byCustomer).sort(function(a, b) {
+      return byCustomer[b].totalDue - byCustomer[a].totalDue;
+    });
+
+    var s = (typeof getSettings === 'function') ? getSettings() : {};
+    var printHtml = '<div style="padding:16px;font-family:sans-serif;max-width:720px;margin:0 auto;color:#000">';
+    printHtml += '<h2 style="text-align:center;margin:0 0 2px;font-size:1.35rem">' + (s.orgName || orgName() || 'সেচ পাম্প') + '</h2>';
+    printHtml += '<p style="text-align:center;margin:0 0 2px;font-weight:700;font-size:1.05rem">বাকির রিপোর্ট</p>';
+    printHtml += '<p style="text-align:center;color:#555;margin:0 0 14px;font-size:0.85rem">তারিখ: ' + formatDate(today()) + '</p>';
+
+    // Summary row
+    printHtml += '<table style="width:100%;border-collapse:collapse;margin-bottom:16px;border:1.5px solid #333">';
+    printHtml += '<tr>';
+    printHtml += '<td style="text-align:center;padding:10px;border-right:1px solid #333"><div style="font-size:0.75rem;color:#555">সর্বমোট বাকি</div><div style="font-weight:700;font-size:1.1rem;color:#842029">' + formatMoney(grandTotal) + '</div></td>';
+    printHtml += '<td style="text-align:center;padding:10px;border-right:1px solid #333"><div style="font-size:0.75rem;color:#555">কাস্টমার</div><div style="font-weight:700;font-size:1.1rem">' + custCount + ' জন</div></td>';
+    printHtml += '<td style="text-align:center;padding:10px;border-right:1px solid #333"><div style="font-size:0.75rem;color:#555">পূর্বের বকেয়া</div><div style="font-weight:700;font-size:1.1rem">' + formatMoney(totalPrev) + '</div></td>';
+    printHtml += '<td style="text-align:center;padding:10px"><div style="font-size:0.75rem;color:#555">সেচের বাকি</div><div style="font-weight:700;font-size:1.1rem">' + formatMoney(totalRecordDue) + '</div></td>';
+    printHtml += '</tr></table>';
+
+    if (!sortedIds.length) {
+      printHtml += '<p style="text-align:center">কোনো বাকি নেই</p></div>';
+      document.getElementById('print-area').innerHTML = printHtml;
+      window.print();
+      return;
+    }
+
+    sortedIds.forEach(function(cid, i) {
+      var cu = getCustomer(cid);
+      var g = byCustomer[cid];
+      g.items.sort(function(a, b) { return a.date.localeCompare(b.date); });
+      printHtml += '<div style="margin-bottom:16px;page-break-inside:avoid">';
+      printHtml += '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">';
+      printHtml += '<div><div style="font-weight:700">' + (i + 1) + '. ' + (cu.name || 'অজানা') + '</div>';
+      printHtml += '<div style="font-size:0.8rem;color:#555">' + (cu.phone || '') + (cu.address ? ' • ' + cu.address : '') + '</div></div>';
+      printHtml += '<div style="text-align:right;font-weight:700;color:#842029">' + formatMoney(g.totalDue) + '<div style="font-size:0.75rem;font-weight:400;color:#555">মোট বাকি</div></div>';
+      printHtml += '</div>';
+      printHtml += '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;border:1px solid #333">';
+      printHtml += '<thead><tr style="background:#eee">';
+      printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:left">বিবরণ</th>';
+      printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:left">তারিখ</th>';
+      printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">বিল</th>';
+      printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">আদায়</th>';
+      printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">বাকি</th>';
+      printHtml += '</tr></thead><tbody>';
+      if (g.prevDue > 0) {
+        printHtml += '<tr style="background:#fff8e6">';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px"><b>পূর্বের বকেয়া</b></td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px">—</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">—</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">—</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right;font-weight:700">' + Number(g.prevDue).toLocaleString('bn-BD') + '</td>';
+        printHtml += '</tr>';
+      }
+      g.items.forEach(function(item) {
+        var katha = item.katha || item.area || 0;
+        printHtml += '<tr>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px">সেচ ' + katha + ' কাঠা</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px">' + formatDate(item.date) + '</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">' + Number(item.total).toLocaleString('bn-BD') + '</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">' + Number(item.paid || 0).toLocaleString('bn-BD') + '</td>';
+        printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right;font-weight:600">' + Number(item.due).toLocaleString('bn-BD') + '</td>';
+        printHtml += '</tr>';
+      });
+      printHtml += '</tbody><tfoot><tr style="background:#f5f5f5">';
+      printHtml += '<td colspan="4" style="border:1px solid #333;padding:5px 6px"><b>এই কাস্টমারের মোট বাকি</b></td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right;font-weight:700;color:#842029">' + Number(g.totalDue).toLocaleString('bn-BD') + '</td>';
+      printHtml += '</tr></tfoot></table></div>';
+    });
+
+    printHtml += '</div>';
+    document.getElementById('print-area').innerHTML = printHtml;
+    window.print();
+  };
+
+  window.openPrevDuePayment = function(customerId) {
+    var c = getCustomer(customerId);
+    if (!c.id) return;
+    var pd = Number(c.previousDue || 0);
+    if (pd <= 0) { alert('এই কাস্টমারের কোনো পূর্বের বকেয়া নেই'); return; }
+    document.getElementById('prevdue-customer-id').value = customerId;
+    document.getElementById('prevdue-customer-name').value = c.name || '';
+    document.getElementById('prevdue-current').value = pd;
+    document.getElementById('prevdue-pay').value = '';
+    document.getElementById('prevdue-pay').max = pd;
+    document.getElementById('modal-prevdue').classList.add('show');
+  };
+
+  window.savePrevDuePayment = function(e) {
+    e.preventDefault();
+    var cid = document.getElementById('prevdue-customer-id').value;
+    var pay = Number(document.getElementById('prevdue-pay').value) || 0;
+    var customers = DB.get('customers');
+    customers = customers.map(function(c) {
+      if (c.id === cid) {
+        var newDue = Math.max(0, Number(c.previousDue || 0) - pay);
+        return Object.assign({}, c, { previousDue: newDue });
+      }
+      return c;
+    });
+    DB.set('customers', customers);
+    closeModal('prevdue');
+    renderCustomers();
+    renderDues();
+    updateDashboard();
+    // refresh history if open
+    var hist = document.getElementById('modal-history');
+    if (hist && hist.classList.contains('show')) showCustomerHistory(cid);
+    showToast('পূর্বের বকেয়া আদায় সংরক্ষিত হয়েছে');
+  };
+
+  // Report
+  window.setReportRange = function(type) {
+    var now = new Date();
+    var from, to = today();
+    if (type === 'today') from = today();
+    else if (type === 'week') { var d = new Date(now); d.setDate(d.getDate() - 6); from = d.toISOString().slice(0, 10); }
+    else if (type === 'month') {
+      from = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-01';
+    }
+    else if (type === 'year') from = now.getFullYear() + '-01-01';
+    else {
+      // সব সময়: প্রথম রেকর্ডের তারিখ থেকে আজ
+      var allDates = DB.get('records').map(function(r) { return r.date; })
+        .concat(DB.get('expenses').map(function(e) { return e.date; }))
+        .filter(Boolean).sort();
+      from = allDates.length ? allDates[0] : '2020-01-01';
+    }
+    document.getElementById('report-from').value = from;
+    document.getElementById('report-to').value = to;
+    generateReport();
+  };
+
+  window.generateReport = function() {
+    try {
+    var fromEl = document.getElementById('report-from');
+    var toEl = document.getElementById('report-to');
+    if (!fromEl || !toEl) { alert('রিপোর্ট ফর্ম পাওয়া যায়নি'); return; }
+    var from = fromEl.value;
+    var to = toEl.value;
+    if (!from || !to) { alert('তারিখ নির্বাচন করুন'); return; }
+    var records = DB.get('records').filter(function(r) { return r.date >= from && r.date <= to; });
+    records.sort(function(a, b) { return a.date.localeCompare(b.date); });
+    var expenses = DB.get('expenses').filter(function(e) { return e.date >= from && e.date <= to; });
+    var totalBill = records.reduce(function(s, r) { return s + Number(r.total || 0); }, 0);
+    var totalPaid = records.reduce(function(s, r) { return s + Number(r.paid || 0); }, 0);
+    var totalDue = totalBill - totalPaid;
+    var totalKatha = records.reduce(function(s, r) { return s + Number(r.katha || r.area || 0); }, 0);
+    var totalExp = expenses.reduce(function(s, e) { return s + Number(e.amount || 0); }, 0);
+    var netProfit = totalPaid - totalExp;
+
+    document.getElementById('report-stats').innerHTML =
+      '<div class="stat-box"><div class="label">মোট বিল</div><div class="value">' + formatMoney(totalBill) + '</div></div>' +
+      '<div class="stat-box green"><div class="label">মোট আদায়</div><div class="value">' + formatMoney(totalPaid) + '</div></div>' +
+      '<div class="stat-box red"><div class="label">মোট বাকি</div><div class="value">' + formatMoney(totalDue) + '</div></div>' +
+      '<div class="stat-box orange"><div class="label">মোট খরচ</div><div class="value">' + formatMoney(totalExp) + '</div></div>' +
+      '<div class="stat-box yellow" style="grid-column:span 2"><div class="label">নিট লাভ/লোকসান</div><div class="value" style="color:' + (netProfit >= 0 ? '#198754' : '#dc3545') + '">' + formatMoney(netProfit) + '</div></div>' +
+      '<div class="stat-box" style="grid-column:span 2"><div class="label">মোট জমি</div><div class="value">' + totalKatha + ' কাঠা (' + (totalKatha/20).toFixed(2) + ' বিঘা) • ' + records.length + ' বার সেচ</div></div>' +
+      '<div class="stat-box red" style="grid-column:span 2"><div class="label">সব কাস্টমারের পূর্বের বকেয়া (বর্তমান)</div><div class="value">' + formatMoney(DB.get('customers').reduce(function(s,cu){return s+Number(cu.previousDue||0);},0)) + '</div></div>';
+
+    if (!records.length) {
+      document.getElementById('report-detail').innerHTML = '<div class="empty">এই তারিখ সীমায় কোনো সেচ রেকর্ড নেই।<br><small>উপরে \"সব সময়\" বাটন চাপুন অথবা তারিখ পরিবর্তন করুন।</small></div>';
+      document.getElementById('report-by-customer').innerHTML = '';
+    } else {
+      var table = '<table class="report-table"><thead><tr><th>তারিখ</th><th>কাস্টমার</th><th class="right">কাঠা</th><th class="right">বিল</th><th class="right">আদায়</th><th class="right">বাকি</th></tr></thead><tbody>';
+      records.forEach(function(r) {
+        var c = getCustomer(r.customerId);
+        var due = Number(r.total) - Number(r.paid || 0);
+        table += '<tr><td>' + formatDate(r.date) + '</td><td>' + (c.name || 'অজানা') + '</td><td class="right">' + (r.katha || r.area || 0) + '</td><td class="right">' + Number(r.total).toLocaleString('bn-BD') + '</td><td class="right">' + Number(r.paid || 0).toLocaleString('bn-BD') + '</td><td class="right">' + due.toLocaleString('bn-BD') + '</td></tr>';
+      });
+      table += '</tbody><tfoot><tr><td colspan="2">মোট</td><td class="right">' + totalKatha + '</td><td class="right">' + totalBill.toLocaleString('bn-BD') + '</td><td class="right">' + totalPaid.toLocaleString('bn-BD') + '</td><td class="right">' + totalDue.toLocaleString('bn-BD') + '</td></tr></tfoot></table>';
+      document.getElementById('report-detail').innerHTML = table;
+
+      var byCust = {};
+      records.forEach(function(r) {
+        if (!byCust[r.customerId]) byCust[r.customerId] = { bill: 0, paid: 0, katha: 0, count: 0 };
+        byCust[r.customerId].bill += Number(r.total || 0);
+        byCust[r.customerId].paid += Number(r.paid || 0);
+        byCust[r.customerId].katha += Number(r.katha || r.area || 0);
+        byCust[r.customerId].count += 1;
+      });
+      var custHtml = '<table class="report-table"><thead><tr><th>কাস্টমার</th><th class="right">বার</th><th class="right">কাঠা</th><th class="right">বিল</th><th class="right">আদায়</th><th class="right">বাকি</th></tr></thead><tbody>';
+      Object.keys(byCust).forEach(function(cid) {
+        var c = getCustomer(cid);
+        var g = byCust[cid];
+        custHtml += '<tr><td>' + (c.name || 'অজানা') + '</td><td class="right">' + g.count + '</td><td class="right">' + g.katha + '</td><td class="right">' + g.bill.toLocaleString('bn-BD') + '</td><td class="right">' + g.paid.toLocaleString('bn-BD') + '</td><td class="right">' + (g.bill - g.paid).toLocaleString('bn-BD') + '</td></tr>';
+      });
+      custHtml += '</tbody></table>';
+      document.getElementById('report-by-customer').innerHTML = custHtml;
+    }
+
+    if (expenses.length) {
+      document.getElementById('report-expense-section').style.display = 'block';
+      var expHtml = '<table class="report-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>নোট</th><th class="right">টাকা</th></tr></thead><tbody>';
+      expenses.forEach(function(e) {
+        expHtml += '<tr><td>' + formatDate(e.date) + '</td><td>' + (EXPENSE_TYPES[e.type] || e.type) + '</td><td>' + (e.note || '-') + '</td><td class="right">' + Number(e.amount).toLocaleString('bn-BD') + '</td></tr>';
+      });
+      expHtml += '</tbody><tfoot><tr><td colspan="3">মোট খরচ</td><td class="right">' + totalExp.toLocaleString('bn-BD') + '</td></tr></tfoot></table>';
+      document.getElementById('report-expenses').innerHTML = expHtml;
+    } else {
+      document.getElementById('report-expense-section').style.display = 'none';
+    }
+
+    var monthly = {};
+    records.forEach(function(r) {
+      var key = r.date.slice(0, 7);
+      if (!monthly[key]) monthly[key] = { bill: 0, paid: 0, katha: 0, count: 0, exp: 0 };
+      monthly[key].bill += Number(r.total || 0);
+      monthly[key].paid += Number(r.paid || 0);
+      monthly[key].katha += Number(r.katha || r.area || 0);
+      monthly[key].count += 1;
+    });
+    expenses.forEach(function(e) {
+      var key = e.date.slice(0, 7);
+      if (!monthly[key]) monthly[key] = { bill: 0, paid: 0, katha: 0, count: 0, exp: 0 };
+      monthly[key].exp = (monthly[key].exp || 0) + Number(e.amount || 0);
+    });
+    var months = Object.keys(monthly).sort().reverse();
+    if (months.length) {
+      var mHtml = '<table class="report-table"><thead><tr><th>মাস</th><th class="right">সেচ</th><th class="right">বিল</th><th class="right">আদায়</th><th class="right">খরচ</th><th class="right">লাভ</th></tr></thead><tbody>';
+      months.forEach(function(m) {
+        var g = monthly[m];
+        var profit = (g.paid || 0) - (g.exp || 0);
+        var parts = m.split('-');
+        var monthName = new Date(parts[0], parts[1] - 1).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
+        mHtml += '<tr><td>' + monthName + '</td><td class="right">' + (g.count || 0) + '</td><td class="right">' + (g.bill || 0).toLocaleString('bn-BD') + '</td><td class="right">' + (g.paid || 0).toLocaleString('bn-BD') + '</td><td class="right">' + (g.exp || 0).toLocaleString('bn-BD') + '</td><td class="right" style="color:' + (profit >= 0 ? '#198754' : '#dc3545') + '">' + profit.toLocaleString('bn-BD') + '</td></tr>';
+      });
+      mHtml += '</tbody></table>';
+      document.getElementById('report-monthly').innerHTML = mHtml;
+    } else {
+      document.getElementById('report-monthly').innerHTML = '<div class="empty">কোনো ডাটা নেই</div>';
+    }
+    var resultBox = document.getElementById('report-result');
+    if (resultBox) {
+      resultBox.style.display = 'block';
+      resultBox.style.visibility = 'visible';
+      try { resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) {}
+    }
+    if (typeof showToast === 'function') showToast('রিপোর্ট তৈরি হয়েছে');
+    } catch (err) {
+      console.error(err);
+      alert('রিপোর্ট তৈরি করতে সমস্যা: ' + (err.message || err));
+    }
+  };
+
+  window.printFullReport = function() {
+    var result = document.getElementById('report-result');
+    if (!result || result.style.display === 'none') {
+      alert('আগে রিপোর্ট দেখুন বাটন চাপুন');
+      return;
+    }
+    var s = (typeof getSettings === 'function') ? getSettings() : {};
+    var from = document.getElementById('report-from').value;
+    var to = document.getElementById('report-to').value;
+    var printHtml = '<div style="padding:16px;font-family:sans-serif">';
+    printHtml += '<h2 style="text-align:center;margin:0 0 4px">' + (s.orgName || orgName() || 'সেচ পাম্প') + '</h2>';
+    printHtml += '<p style="text-align:center;margin:0 0 4px;font-weight:600">রিপোর্ট</p>';
+    printHtml += '<p style="text-align:center;color:#666;margin:0 0 14px;font-size:0.9rem">তারিখ: ' + formatDate(from) + ' থেকে ' + formatDate(to) + '</p>';
+    // clone report content without buttons
+    var clone = result.cloneNode(true);
+    clone.style.display = 'block';
+    var btns = clone.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) btns[i].remove();
+    printHtml += clone.innerHTML;
+    printHtml += '</div>';
+    document.getElementById('print-area').innerHTML = printHtml;
+    window.print();
+  };
+
+    window.exportCSV = function() {
+    var from = document.getElementById('report-from').value;
+    var to = document.getElementById('report-to').value;
+    if (!from || !to) { alert('প্রথমে তারিখ নির্বাচন করে রিপোর্ট দেখুন'); return; }
+    var records = DB.get('records').filter(function(r) { return r.date >= from && r.date <= to; });
+    records.sort(function(a, b) { return a.date.localeCompare(b.date); });
+    var csv = '\uFEFFতারিখ,কাস্টমার,মোবাইল,কাঠা,বিঘা,রেট,মোট বিল,আদায়,বাকি,নোট\n';
+    records.forEach(function(r) {
+      var c = getCustomer(r.customerId);
+      var katha = r.katha || r.area || 0;
+      var due = Number(r.total) - Number(r.paid || 0);
+      csv += r.date + ',"' + (c.name || '') + '","' + (c.phone || '') + '",' + katha + ',' + (katha/20).toFixed(2) + ',' + r.rate + ',' + r.total + ',' + (r.paid || 0) + ',' + due + ',"' + (r.note || '') + '"\n';
+    });
+    var expenses = DB.get('expenses').filter(function(e) { return e.date >= from && e.date <= to; });
+    if (expenses.length) {
+      csv += '\nখরচের তালিকা\nতারিখ,ধরন,টাকা,নোট\n';
+      expenses.forEach(function(e) {
+        csv += e.date + ',"' + (EXPENSE_TYPES[e.type] || e.type) + '",' + e.amount + ',"' + (e.note || '') + '"\n';
+      });
+    }
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'sech-report-' + from + '-to-' + to + '.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV ফাইল ডাউনলোড হয়েছে');
+  };
+
+  // Backup
+  window.exportBackup = function() {
+    var data = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      customers: DB.get('customers'),
+      records: DB.get('records'),
+      expenses: DB.get('expenses'),
+      settings: getSettings()
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'sech-backup-' + today() + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে');
+  };
+
+  window.importBackup = function(event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    if (!confirm('সতর্কতা: বর্তমান সব ডাটা মুছে গিয়ে ব্যাকআপের ডাটা বসবে। চালিয়ে যেতে চান?')) {
+      event.target.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (!data.customers || !data.records) { alert('ভুল ফাইল!'); return; }
+        DB.set('customers', data.customers);
+        DB.set('records', data.records);
+        DB.set('expenses', data.expenses || []);
+        renderCustomers();
+        renderRecords();
+        renderExpenses();
+        updateDashboard();
+        showToast('ডাটা সফলভাবে পুনরুদ্ধার হয়েছে');
+      } catch(err) { alert('ফাইল পড়তে সমস্যা হয়েছে।'); }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  };
+
+  window.clearAllData = function() {
+    if (!confirm('সব ডাটা স্থায়ীভাবে মুছে যাবে। নিশ্চিত?')) return;
+    if (!confirm('আবার নিশ্চিত করুন — সব মুছে যাবে!')) return;
+    DB.set('customers', []);
+    DB.set('records', []);
+    DB.set('expenses', []);
+    renderCustomers();
+    renderRecords();
+    renderExpenses();
+    updateDashboard();
+    showToast('সব ডাটা মুছে ফেলা হয়েছে');
+  };
+
+  // Search
+  document.getElementById('search-records').addEventListener('input', function() { renderRecords(this.value); });
+  document.getElementById('search-customers').addEventListener('input', function() { renderCustomers(this.value); });
+
+  // Init
+  applyOrgBranding();
+  renderCustomers();
+  renderRecords();
+  updateDashboard();
+
+  document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) overlay.classList.remove('show');
+    });
+  });
+})();
+</script>
+</body>
+</html>
