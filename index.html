@@ -186,9 +186,42 @@
       .modal { border-radius: 16px; margin-bottom: 40px; }
       .modal-overlay { align-items: center; }
     }
+  
+    /* Login */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(160deg, #0d6efd 0%, #0a58ca 50%, #084298 100%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #login-screen.hidden { display: none !important; }
+    .login-box {
+      background: #fff; border-radius: 16px; padding: 28px 22px;
+      width: 100%; max-width: 360px; box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+    }
+    .login-box h1 { font-size: 1.25rem; text-align: center; margin: 0 0 4px; color: #0d6efd; }
+    .login-box .sub { text-align: center; color: #6c757d; font-size: 0.85rem; margin-bottom: 20px; }
+    .login-box .form-group { margin-bottom: 14px; }
+    .login-error { color: #dc3545; font-size: 0.85rem; text-align: center; margin-top: 10px; min-height: 1.2em; }
+    .login-hint { font-size: 0.78rem; color: #adb5bd; text-align: center; margin-top: 14px; }
+
   </style>
 </head>
 <body>
+  <div id="login-screen">
+    <div class="login-box">
+      <h1 id="login-org-title">সেচ পাম্প হিসাব</h1>
+      <div class="sub">লগইন করুন</div>
+      <div class="form-group">
+        <label>পাসওয়ার্ড</label>
+        <input type="password" class="form-control" id="login-password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password">
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="btn-login" onclick="doLogin()">প্রবেশ করুন</button>
+      <div class="login-error" id="login-error"></div>
+      <div class="login-hint">ডিফল্ট পাসওয়ার্ড: <b>1234</b><br>সেটিংস থেকে পরিবর্তন করতে পারবেন</div>
+    </div>
+  </div>
+
   <div class="header no-print">
     <h1 id="app-title">সেচ পাম্প হিসাব</h1>
     <p id="app-subtitle">বিঘা/কাঠা হিসাবে সহজ হিসাব ব্যবস্থা</p>
@@ -301,6 +334,24 @@
           <input type="tel" class="form-control" id="setting-org-phone" placeholder="01XXXXXXXXX">
         </div>
         <button class="btn btn-primary btn-block" onclick="saveSettings()">সেটিং সংরক্ষণ করুন</button>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0">পাসওয়ার্ড পরিবর্তন</div>
+        <p style="font-size:0.85rem;color:#6c757d;margin-bottom:12px">লগইন পাসওয়ার্ড পরিবর্তন করুন। ডিফল্ট: 1234</p>
+        <div class="form-group">
+          <label>বর্তমান পাসওয়ার্ড</label>
+          <input type="password" class="form-control" id="pwd-current" placeholder="বর্তমান পাসওয়ার্ড" autocomplete="current-password">
+        </div>
+        <div class="form-group">
+          <label>নতুন পাসওয়ার্ড</label>
+          <input type="password" class="form-control" id="pwd-new" placeholder="কমপক্ষে ৪ অক্ষর" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label>নতুন পাসওয়ার্ড আবার</label>
+          <input type="password" class="form-control" id="pwd-confirm" placeholder="আবার লিখুন" autocomplete="new-password">
+        </div>
+        <button type="button" class="btn btn-warning btn-block" onclick="changePassword()">পাসওয়ার্ড আপডেট করুন</button>
+        <button type="button" class="btn btn-outline btn-block" style="margin-top:8px" onclick="doLogout()">লগআউট</button>
       </div>
       <div class="card">
         <div class="section-title" style="margin-top:0">কাস্টমার মেসেজ</div>
@@ -443,6 +494,7 @@
       <div class="modal-header"><h3 id="history-title">কাস্টমার হিস্ট্রি</h3><button class="close-btn" onclick="closeModal('history')">&times;</button></div>
       <div id="history-customer-info" style="margin-bottom:14px"></div>
       <div class="stats" id="history-stats" style="margin-bottom:14px"></div>
+      <div id="history-report-btn" style="margin-bottom:12px;display:none"></div>
       <div id="history-list"></div>
     </div>
   </div>
@@ -471,6 +523,126 @@
   };
 
   const EXPENSE_TYPES = { diesel: 'ডিজেল', electricity: 'বিদ্যুৎ', maintenance: 'মেরামত', other: 'অন্যান্য' };
+
+  
+  // ===== Auth / Login =====
+  var AUTH_KEY = 'sech_auth_pwd';
+  var SESSION_KEY = 'sech_auth_ok';
+  var DEFAULT_PWD = '1234';
+
+  function simpleHash(str) {
+    var h = 0;
+    str = String(str || '');
+    for (var i = 0; i < str.length; i++) {
+      h = ((h << 5) - h) + str.charCodeAt(i);
+      h = h & h;
+    }
+    return 'h' + Math.abs(h).toString(16) + '_' + str.length;
+  }
+
+  function getStoredPwdHash() {
+    var h = localStorage.getItem(AUTH_KEY);
+    if (!h) {
+      h = simpleHash(DEFAULT_PWD);
+      localStorage.setItem(AUTH_KEY, h);
+    }
+    return h;
+  }
+
+  function isLoggedIn() {
+    return sessionStorage.getItem(SESSION_KEY) === '1';
+  }
+
+  function setLoggedIn(ok) {
+    if (ok) sessionStorage.setItem(SESSION_KEY, '1');
+    else sessionStorage.removeItem(SESSION_KEY);
+  }
+
+  function showLoginScreen() {
+    var el = document.getElementById('login-screen');
+    if (el) el.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    try {
+      var s = getSettings();
+      var t = document.getElementById('login-org-title');
+      if (t) t.textContent = s.orgName || 'সেচ পাম্প হিসাব';
+    } catch (e) {}
+    var inp = document.getElementById('login-password');
+    if (inp) { inp.value = ''; setTimeout(function() { try { inp.focus(); } catch(e) {} }, 150); }
+    var err = document.getElementById('login-error');
+    if (err) err.textContent = '';
+  }
+
+  function hideLoginScreen() {
+    var el = document.getElementById('login-screen');
+    if (el) el.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  window.doLogin = function() {
+    var inp = document.getElementById('login-password');
+    var err = document.getElementById('login-error');
+    var pwd = (inp && inp.value) ? inp.value : '';
+    if (!pwd) {
+      if (err) err.textContent = 'পাসওয়ার্ড লিখুন';
+      return;
+    }
+    if (simpleHash(pwd) === getStoredPwdHash()) {
+      setLoggedIn(true);
+      hideLoginScreen();
+      if (typeof showToast === 'function') showToast('লগইন সফল');
+    } else {
+      if (err) err.textContent = 'ভুল পাসওয়ার্ড! আবার চেষ্টা করুন।';
+      if (inp) { inp.value = ''; inp.focus(); }
+    }
+  };
+
+  window.doLogout = function() {
+    if (!confirm('লগআউট করতে চান?')) return;
+    setLoggedIn(false);
+    showLoginScreen();
+  };
+
+  window.changePassword = function() {
+    var cur = (document.getElementById('pwd-current') || {}).value || '';
+    var neu = (document.getElementById('pwd-new') || {}).value || '';
+    var conf = (document.getElementById('pwd-confirm') || {}).value || '';
+    if (!cur) { alert('বর্তমান পাসওয়ার্ড লিখুন'); return; }
+    if (simpleHash(cur) !== getStoredPwdHash()) {
+      alert('বর্তমান পাসওয়ার্ড ভুল!');
+      return;
+    }
+    if (!neu || neu.length < 4) {
+      alert('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে');
+      return;
+    }
+    if (neu !== conf) {
+      alert('নতুন পাসওয়ার্ড দুবার একই রকম লিখুন');
+      return;
+    }
+    localStorage.setItem(AUTH_KEY, simpleHash(neu));
+    document.getElementById('pwd-current').value = '';
+    document.getElementById('pwd-new').value = '';
+    document.getElementById('pwd-confirm').value = '';
+    if (typeof showToast === 'function') showToast('পাসওয়ার্ড পরিবর্তন হয়েছে');
+    else alert('পাসওয়ার্ড পরিবর্তন হয়েছে');
+  };
+
+  function initAuth() {
+    getStoredPwdHash();
+    if (isLoggedIn()) {
+      hideLoginScreen();
+    } else {
+      showLoginScreen();
+    }
+    var inp = document.getElementById('login-password');
+    if (inp) {
+      inp.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') window.doLogin();
+      });
+    }
+  }
+
 
   function getSettings() {
     try {
@@ -673,6 +845,7 @@
         '<div class="meta">ডিফল্ট রেট: ' + formatMoney(c.rate || 0) + ' / বিঘা • মোট ' + custRecords.length + ' বার</div>' + prevLine + '</div>' +
         '<div class="actions" style="flex-direction:column;gap:4px">' +
         '<button class="btn btn-sm btn-primary" onclick="showCustomerHistory(\'' + c.id + '\')">হিস্ট্রি</button>' +
+        '<button class="btn btn-sm btn-outline" onclick="printCustomerReport(\'' + c.id + '\')">রিপোর্ট</button>' +
         '<button class="btn btn-sm btn-success" onclick="sendDueMessage(\'' + c.id + '\')">মেসেজ</button>' +
         '<button class="btn btn-sm btn-outline" onclick="editCustomer(\'' + c.id + '\')">এডিট</button>' +
         '<button class="btn btn-sm btn-danger" onclick="deleteCustomer(\'' + c.id + '\')">মুছুন</button></div></div>';
@@ -826,6 +999,13 @@
       '<div class="stat-box yellow"><div class="label">মোট জমি</div><div class="value" style="font-size:1rem">' + totalKatha + ' কাঠা<br><small>(' + (totalKatha/20).toFixed(2) + ' বিঘা)</small></div></div>' +
       prevDueHtml +
       '<div class="stat-box" style="grid-column:span 2;background:#f8d7da"><div class="label">সর্বমোট বাকি (সেচ + পূর্বের)</div><div class="value" style="font-size:1.2rem;color:#842029">' + formatMoney(totalDue) + '</div></div>';
+
+    
+    var reportBtn = document.getElementById('history-report-btn');
+    if (reportBtn) {
+      reportBtn.style.display = 'block';
+      reportBtn.innerHTML = '<button type="button" class="btn btn-primary btn-block" onclick="printCustomerReport(\'' + customerId + '\')">বিস্তারিত রিপোর্ট / প্রিন্ট</button>';
+    }
 
     var listEl = document.getElementById('history-list');
     if (!records.length) {
@@ -1333,7 +1513,92 @@
     showToast('বাকির CSV ডাউনলোড হয়েছে');
   };
 
-    window.printDuesReport = function() {
+    
+  window.printCustomerReport = function(customerId) {
+    var bal = getCustomerBalance(customerId);
+    var cu = bal.customer;
+    if (!cu || !cu.id) { alert('কাস্টমার পাওয়া যায়নি'); return; }
+    var records = DB.get('records').filter(function(r) { return r.customerId === customerId; });
+    records.sort(function(a, b) { return a.date.localeCompare(b.date); });
+    var s = (typeof getSettings === 'function') ? getSettings() : {};
+    var prevDue = bal.prevDue;
+
+    var printHtml = '<div style="padding:16px;font-family:sans-serif;max-width:720px;margin:0 auto;color:#000">';
+    printHtml += '<h2 style="text-align:center;margin:0 0 2px;font-size:1.35rem">' + (s.orgName || (typeof orgName === 'function' ? orgName() : '') || 'সেচ পাম্প') + '</h2>';
+    printHtml += '<p style="text-align:center;margin:0 0 2px;font-weight:700">কাস্টমার বিস্তারিত রিপোর্ট</p>';
+    printHtml += '<p style="text-align:center;color:#555;margin:0 0 14px;font-size:0.85rem">তারিখ: ' + formatDate(today()) + '</p>';
+
+    printHtml += '<div style="border:1.5px solid #333;padding:10px;margin-bottom:12px;border-radius:4px">';
+    printHtml += '<div style="font-weight:700;font-size:1.1rem">' + (cu.name || 'অজানা') + '</div>';
+    printHtml += '<div style="font-size:0.85rem;color:#555">' + (cu.phone || 'মোবাইল নেই') + (cu.address ? ' • ' + cu.address : '') + '</div>';
+    printHtml += '<div style="font-size:0.85rem;color:#555">ডিফল্ট রেট: ' + formatMoney(cu.rate || 0) + ' / বিঘা</div>';
+    printHtml += '</div>';
+
+    printHtml += '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;border:1.5px solid #333">';
+    printHtml += '<tr>';
+    printHtml += '<td style="text-align:center;padding:8px;border-right:1px solid #333"><div style="font-size:0.75rem;color:#555">মোট বিল</div><div style="font-weight:700">' + formatMoney(bal.totalBill) + '</div></td>';
+    printHtml += '<td style="text-align:center;padding:8px;border-right:1px solid #333"><div style="font-size:0.75rem;color:#555">মোট আদায়</div><div style="font-weight:700;color:#198754">' + formatMoney(bal.totalPaid) + '</div></td>';
+    printHtml += '<td style="text-align:center;padding:8px;border-right:1px solid #333"><div style="font-size:0.75rem;color:#555">সেচের বাকি</div><div style="font-weight:700">' + formatMoney(bal.recordDue) + '</div></td>';
+    printHtml += '<td style="text-align:center;padding:8px"><div style="font-size:0.75rem;color:#555">পূর্বের বকেয়া</div><div style="font-weight:700">' + formatMoney(prevDue) + '</div></td>';
+    printHtml += '</tr>';
+    printHtml += '<tr><td colspan="4" style="text-align:center;padding:10px;border-top:1px solid #333;background:#f8d7da"><div style="font-size:0.75rem">সর্বমোট বাকি</div><div style="font-weight:700;font-size:1.15rem;color:#842029">' + formatMoney(bal.totalDue) + '</div></td></tr>';
+    printHtml += '</table>';
+
+    printHtml += '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;border:1px solid #333">';
+    printHtml += '<thead><tr style="background:#eee">';
+    printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:left">বিবরণ</th>';
+    printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:left">তারিখ</th>';
+    printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">কাঠা</th>';
+    printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">বিল</th>';
+    printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">আদায়</th>';
+    printHtml += '<th style="border:1px solid #333;padding:5px 6px;text-align:right">বাকি</th>';
+    printHtml += '</tr></thead><tbody>';
+
+    if (prevDue > 0) {
+      printHtml += '<tr style="background:#fff8e6">';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px"><b>পূর্বের বকেয়া</b></td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px">—</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">—</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">—</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">—</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right;font-weight:700">' + Number(prevDue).toLocaleString('bn-BD') + '</td>';
+      printHtml += '</tr>';
+    }
+
+    if (!records.length && prevDue <= 0) {
+      printHtml += '<tr><td colspan="6" style="border:1px solid #333;padding:10px;text-align:center">কোনো রেকর্ড নেই</td></tr>';
+    }
+
+    var totalKatha = 0;
+    records.forEach(function(r) {
+      var katha = Number(r.katha || r.area || 0);
+      totalKatha += katha;
+      var due = Number(r.total) - Number(r.paid || 0);
+      printHtml += '<tr>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px">সেচ' + (r.note ? ' (' + r.note + ')' : '') + '</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px">' + formatDate(r.date) + '</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">' + katha + '</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">' + Number(r.total).toLocaleString('bn-BD') + '</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right">' + Number(r.paid || 0).toLocaleString('bn-BD') + '</td>';
+      printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right;font-weight:600">' + due.toLocaleString('bn-BD') + '</td>';
+      printHtml += '</tr>';
+    });
+
+    printHtml += '</tbody><tfoot><tr style="background:#f5f5f5">';
+    printHtml += '<td colspan="2" style="border:1px solid #333;padding:5px 6px"><b>মোট</b></td>';
+    printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right"><b>' + totalKatha + '</b></td>';
+    printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right"><b>' + Number(bal.totalBill).toLocaleString('bn-BD') + '</b></td>';
+    printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right"><b>' + Number(bal.totalPaid).toLocaleString('bn-BD') + '</b></td>';
+    printHtml += '<td style="border:1px solid #333;padding:5px 6px;text-align:right;font-weight:700;color:#842029"><b>' + Number(bal.totalDue).toLocaleString('bn-BD') + '</b></td>';
+    printHtml += '</tr></tfoot></table>';
+    printHtml += '<p style="text-align:center;margin-top:16px;font-size:0.8rem;color:#666">ধন্যবাদ' + (s.orgName ? ' • ' + s.orgName : '') + '</p>';
+    printHtml += '</div>';
+
+    document.getElementById('print-area').innerHTML = printHtml;
+    window.print();
+  };
+
+  window.printDuesReport = function() {
     var records = DB.get('records').filter(function(r) { return Number(r.total) - Number(r.paid || 0) > 0; });
     var customers = DB.get('customers');
     var byCustomer = {};
@@ -1721,6 +1986,7 @@
   document.getElementById('search-customers').addEventListener('input', function() { renderCustomers(this.value); });
 
   // Init
+  initAuth();
   applyOrgBranding();
   renderCustomers();
   renderRecords();
